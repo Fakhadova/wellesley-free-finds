@@ -289,6 +289,23 @@ def delete_request_post(conn, pid):
         ''', [pid])
     conn.commit()
 
+def delete_donate_post(conn, pid):
+    '''Soft deletes a Donate post and closes its offers'''
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+        update posts
+        set is_deleted = 1
+        where pid=%s and post_type = 'Donate'
+        and is_deleted = 0''',
+        [pid])
+
+        curs.execute('''
+        update interests
+        set status = 'Closed'
+        where pid = %s and status in ('Pending', 'Accepted')
+        ''', [pid])
+    conn.commit()
+
 def is_saved_post(conn, uid, pid):
     '''checks whether a user has saved a post'''
     with dbi.dict_cursor(conn) as curs:

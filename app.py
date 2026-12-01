@@ -432,11 +432,8 @@ def edit_post(pid):
             flash("You are not authorized to edit this post.")
             return redirect(url_for('index'))
 
-        if post['post_type'] != 'Request':
-            flash("Donate post editing is not available yet.")
-            return redirect(url_for('post_detail', pid=pid))
 
-        if post['status'] != 'Open':
+        if post['status'] not in ('Open', 'Available'):
             flash('This post cannot be edited.')
             return redirect(url_for('post_detail', pid=pid))
 
@@ -466,7 +463,7 @@ def edit_post(pid):
         if not categories:
             errors.append('Choose at least one category.')
 
-        #A new photo is optional
+       #photos are optional
         ext = None
         try:
             ext = photo_extension(photo)
@@ -521,8 +518,8 @@ def fulfill_request_post(pid):
     return redirect(url_for('profile', username=session['username']))
 
 @app.route('/post/<int:pid>/delete/', methods = ['POST'])
-def delete_request(pid):
-    """Deletes a Request post and closes its outstanding offers."""
+def delete_post(pid):
+    """Deletes a Request and Donate post and closes its outstanding offers."""
     uid= session.get('uid')
     if not uid:
         flash('Please log in first.')
@@ -534,10 +531,14 @@ def delete_request(pid):
         if post is None:
             abort(404)
 
-        if post['uid'] != uid or post['post_type'] != 'Request':
+        if post['uid'] != uid or post['post_type'] not in ['Request', 'Donate']:
             abort(403)
-
-        delete_request_post(conn, pid)
+        
+        if post['post_type'] == 'Request':
+            delete_request_post(conn, pid)
+            
+        elif post['post_type'] == 'Donate':
+            delete_donate_post(conn, pid)
 
     flash('Your post has been deleted.')
     return redirect(url_for('profile', username = session['username']))
