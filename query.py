@@ -314,3 +314,25 @@ def remove_saved_post(conn, uid, pid):
         where uid=%s and pid=%s''',
         [uid, pid])
     conn.commit()
+
+def add_message(conn, pid, sender_uid, recipient_uid, message):
+    '''adds a message to the messages table'''
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+            insert into messages (pid, sender_uid, recipient_uid, message, sent_at)
+            values (%s, %s, %s, %s, now())
+        ''', [pid, sender_uid, recipient_uid, message])
+    conn.commit()
+
+def get_messages(conn, pid, user1_uid, user2_uid):
+    '''retrieves messages for a specific post between two users'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select mid, pid, sender_uid, recipient_uid, message, sent_at
+            from messages
+            where pid = %s and
+                  ((sender_uid = %s and recipient_uid = %s) or
+                   (sender_uid = %s and recipient_uid = %s))
+            order by sent_at asc
+        ''', [pid, user1_uid, user2_uid, user2_uid, user1_uid])
+        return curs.fetchall()
