@@ -25,9 +25,10 @@
     <li><a href="{{url_for('index')}}">Login</a></li>
     {% endif %}
     <li><a href="{{url_for('home')}}">Home</a></li>
-    <li><a href="{{url_for('post')}}">Post</a></li>
     {% if session.get('uid') %}
+    <li><a href="{{url_for('post', username = session['username')}}">Post</a></li>
     <li><a href = "{{url_for('profile', username = session['username'])}}">Profile</a></li>
+    <li><a href="{{url_for('chat', username = session['username'])}}">Chat</a></li>
     <li>
       <form action="{{url_for('logout')}}" method="post">
         <button type="submit">Logout</button>
