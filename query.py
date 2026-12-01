@@ -255,8 +255,8 @@ def update_post(conn, pid, title, description, categories):
             [title, description, ','.join(categories), pid])
     conn.commit()
 
-def mark_request_fulfilled(conn, pid):
-    """Marks a Request post as Fulfilled and closes its outstanding offers."""
+def mark_reuqest_fulfilled(conn, pid):
+    """Marks a request post as Fulfilled"""
     with dbi.cursor(conn) as curs:
         curs.execute('''
         update posts
@@ -264,13 +264,28 @@ def mark_request_fulfilled(conn, pid):
         where pid = %s and post_type = 'Request'
         and is_deleted = 0''',
         [pid])
+    #commit with close_interest
 
+def mark_donate_fulfilled(conn, pid):
+    """Marks a donate post as Fulfilled"""
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+        update posts
+        set status = 'Completed'
+        where pid = %s and post_type = 'Donate'
+        and is_deleted = 0''',
+        [pid])
+    #commit with close_interest
+
+def close_interest(conn, pid):
+    """closes its outstanding offers."""
+    with dbi.cursor(conn) as curs:
         curs.execute('''
         update interests
         set status = 'Closed'
         where pid = %s and status in
         ('Pending', 'Accepted')''', [pid])
-    conn.commit()
+    #commit with mark_post_fulfilled
 
 def delete_request_post(conn, pid):
     '''Soft deletes a Request post and closess its offers'''

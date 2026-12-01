@@ -277,7 +277,6 @@ def decline_interest(iid):
         return redirect(url_for('profile', username=username))
 
 @app.route('/profile/<username>')
-
 def profile(username):
     """Displays the user's active, archived, and saved posts, along with their requests and offers."""
     if 'username' not in session or session['username'] != username:
@@ -300,18 +299,18 @@ def profile(username):
             ORDER BY p.posted_at DESC''', [uid])
             active_posts = curs.fetchall()
 
-            curs.execute('''SELECT * from posts where uid = %s and is_deleted = 0 
+            curs.execute('''SELECT * from posts where uid = %s and is_deleted = 0
             and status in ('Completed', 'Fulfilled')
             order by posted_at desc''', [uid])
             archived_posts = curs.fetchall()
-            curs.execute('''SELECT posts.* from posts join saved_posts 
-            on posts.pid = saved_posts.pid where saved_posts.uid = %s 
+            curs.execute('''SELECT posts.* from posts join saved_posts
+            on posts.pid = saved_posts.pid where saved_posts.uid = %s
             and posts.is_deleted = 0 order by saved_posts.sid desc''', [uid])
             saved_posts = curs.fetchall()
             interests = get_interest_on_my_post(conn, uid)
             my_interests = get_my_interests(conn, uid)
-    return render_template('profile.html', page_title = f"{username}'s Profile", active_posts = active_posts, 
-                           archived_posts = archived_posts, saved_posts = saved_posts, interests = interests, 
+    return render_template('profile.html', page_title = f"{username}'s Profile", active_posts = active_posts,
+                           archived_posts = archived_posts, saved_posts = saved_posts, interests = interests,
                            my_interests = my_interests)
 
 
@@ -499,7 +498,7 @@ def uploaded_photo(filename):
     return Response(row['photo'], mimetype=row['mimetype'])
 
 @app.route('/post/<int:pid>/fulfill/', methods = ['POST'])
-def fulfill_request_post(pid):
+def fulfill_post(pid):
     """Marks an Open Request post as Fulfilled and closes outstanding offers."""
     uid = session.get('uid')
     if not uid:
@@ -508,15 +507,21 @@ def fulfill_request_post(pid):
     with dbi.connect() as conn:
         post = get_post_details(conn, pid)
         if post is None:
-            abort(404)
-        if post['uid'] != uid or post['post_type'] != 'Request':
-            abort(403)
-
-        if post['status'] != 'Open':
-            flash('This post cannot be marked fulfilled.')
+            flash("This post doesn't exist")
+            return redirect(url_for('profile', username=session['username']))
+        if post['uid'] != uid:
+            flash("You can't fulfill post that is not your own")
+            return redirect(url_for('profile', username=session['username']))
+        if post['status'] not in ('Available', 'Open', 'Claimed'):
+            flash('This post is already closed')
             return redirect(url_for('post_detail', pid = pid))
-
-        mark_request_fulfilled(conn, pid)
+        if post['post_type'] == 'Request':
+            mark_request_fulfilled(conn, pid)
+            close_interest(conn, pid)
+        if post['post_type'] == 'Donate':
+            mark_donate_fulfilled(conn, pid)
+            close_interest(conn, pid)
+        conn.commit()
     flash("Your request post has been marked fulfilled.")
     return redirect(url_for('profile', username=session['username']))
 
