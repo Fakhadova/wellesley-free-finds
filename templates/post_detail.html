@@ -30,13 +30,13 @@
   {% elif post.uid == uid %}
     <p><em>This is your post.</em></p>
 
-    {% if post.post_type == 'Request' and post.status == 'Open' %}
-        <p>
-            <a href="{{ url_for('edit_post', pid=post.pid) }}">
-                Edit Post
-            </a>
-        </p>
-    {% endif %}
+  {% if post.status == 'Open' or post.status == 'Available' %}
+      <p>
+          <a href="{{ url_for('edit_post', pid=post.pid) }}">
+              Edit Post
+          </a>
+      </p>
+  {% endif %}
 
   {% elif interest and interest.status in ('Pending', 'Accepted') %}
     <p>
