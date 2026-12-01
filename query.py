@@ -255,8 +255,8 @@ def update_post(conn, pid, title, description, categories):
             [title, description, ','.join(categories), pid])
     conn.commit()
 
-def mark_request_fulfilled(conn, pid):
-    """Marks a Request post as Fulfilled and closes its outstanding offers."""
+def mark_reuqest_fulfilled(conn, pid):
+    """Marks a request post as Fulfilled"""
     with dbi.cursor(conn) as curs:
         curs.execute('''
         update posts
@@ -264,13 +264,28 @@ def mark_request_fulfilled(conn, pid):
         where pid = %s and post_type = 'Request'
         and is_deleted = 0''',
         [pid])
+    #commit with close_interest
 
+def mark_donate_fulfilled(conn, pid):
+    """Marks a donate post as Fulfilled"""
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+        update posts
+        set status = 'Completed'
+        where pid = %s and post_type = 'Donate'
+        and is_deleted = 0''',
+        [pid])
+    #commit with close_interest
+
+def close_interest(conn, pid):
+    """closes its outstanding offers."""
+    with dbi.cursor(conn) as curs:
         curs.execute('''
         update interests
         set status = 'Closed'
         where pid = %s and status in
         ('Pending', 'Accepted')''', [pid])
-    conn.commit()
+    #commit with mark_post_fulfilled
 
 def delete_request_post(conn, pid):
     '''Soft deletes a Request post and closess its offers'''
@@ -331,3 +346,25 @@ def remove_saved_post(conn, uid, pid):
         where uid=%s and pid=%s''',
         [uid, pid])
     conn.commit()
+
+def add_message(conn, pid, sender_uid, recipient_uid, message):
+    '''adds a message to the messages table'''
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+            insert into messages (pid, sender_uid, recipient_uid, message, sent_at)
+            values (%s, %s, %s, %s, now())
+        ''', [pid, sender_uid, recipient_uid, message])
+    conn.commit()
+
+def get_messages(conn, pid, user1_uid, user2_uid):
+    '''retrieves messages for a specific post between two users'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select mid, pid, sender_uid, recipient_uid, message, sent_at
+            from messages
+            where pid = %s and
+                  ((sender_uid = %s and recipient_uid = %s) or
+                   (sender_uid = %s and recipient_uid = %s))
+            order by sent_at asc
+        ''', [pid, user1_uid, user2_uid, user2_uid, user1_uid])
+        return curs.fetchall()
