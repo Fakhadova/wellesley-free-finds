@@ -10,7 +10,7 @@ import secrets
 from pwd_context import hash_password, verify_password
 from werkzeug.utils import secure_filename
 #helper functions
-from query import *
+import query
 
 
 # we need a secret_key to use flash() and sessions
@@ -22,6 +22,8 @@ app.config['TRAP_BAD_REQUEST_ERRORS'] = True
 #photo uploads for posts (photos are stored in the picfile table, not on disk)
 app.config['MAX_CONTENT_LENGTH']=5 * 1024 * 1024
 
+CATEGORIES = query.CATEGORIES
+ACTIVE_STATUSES = query.ACTIVE_STATUSES
 
 @app.route('/')
 def index():
@@ -120,7 +122,7 @@ def home():
         'sort': request.args.get('sort', 'newest'),
     }
     with dbi.connect() as conn:
-        posts= get_all_active_posts(conn, **filters)
+        posts= query.get_all_active_posts(conn, **filters)
     #making this true if the user used search or filter so the "clear" button shows up
     filtering= bool(filters['keyword'] or filters['post_type']
                      or filters['categories'] or filters['statuses'])
@@ -163,7 +165,7 @@ def make_request(pid):
         return redirect(url_for('index'))
 
     with dbi.connect() as conn:
-        post = get_post_details(conn, pid) #get the details of the post they are trying to make a request on
+        post = query.get_post_details(conn, pid) #get the details of the post they are trying to make a request on
         if post is None:
             flash("Post doesn't exist")
             return redirect(url_for('index'))
@@ -172,11 +174,11 @@ def make_request(pid):
         elif post['status'] not in ('Available', 'Open'):
             flash('This post is not available')
         else:
-            existing = get_interest_bypid(conn, pid, sid)
+            existing = query.get_interest_bypid(conn, pid, sid)
             if existing and existing['status'] in ('Pending', 'Accepted'):
                 flash('You already have an active request or offer.')
             else:
-                add_request(conn, sid, pid, 'Pending')
+                query.add_request(conn, sid, pid, 'Pending')
                 flash('Request or offer sent.')
         return redirect(url_for('post_detail', pid=pid))
 
@@ -188,7 +190,7 @@ def cancel_request(pid):
         flash('please login first')
         return redirect(url_for('index'))
     with dbi.connect() as conn:
-        post = get_post_details(conn, pid)
+        post = query.get_post_details(conn, pid)
         if post is None:
             flash("Post doesn't exist")
             return redirect(url_for('index'))
@@ -196,7 +198,7 @@ def cancel_request(pid):
         if post['uid'] == uid:
             flash("You can't cancel request to your own post")
             return redirect(url_for('index'))
-        interest = get_interest_bypid(conn, pid, uid)
+        interest = query.get_interest_bypid(conn, pid, uid)
 
         #if request hasn't been made or request was not in pending or accepted
         if interest is None or interest['status'] not in ('Pending', 'Accepted'):
@@ -210,8 +212,8 @@ def cancel_request(pid):
         print('CANCEL DEBUG:', interest['status'], post['status'], post['post_type'])
         if interest['status'] == 'Accepted' and post['status'] == 'Claimed':
             print('it is working')
-            change_post_status(conn, pid, 'Available')
-        withdraw_interest(conn, interest['iid'])
+            query.change_post_status(conn, pid, 'Available')
+        query.withdraw_interest(conn, interest['iid'])
         conn.commit()
         flash("Your request was withdrawn")
         return redirect(url_for('post_detail', pid=pid))
@@ -225,14 +227,14 @@ def accept_interest(iid):
         flash('Please log in')
         return redirect(url_for('index'))
     with dbi.connect() as conn:
-        interest = get_interest_byiid(conn, iid)
+        interest = query.get_interest_byiid(conn, iid)
         if not interest:
             flash("This request doesn't exist")
             return redirect(url_for('profile', username=username))
         if interest['status']!='Pending':
             flash('you cannot accept this interest')
             return redirect(url_for('profile', username=username))
-        post = get_post_details(conn, interest['pid'])
+        post = query.get_post_details(conn, interest['pid'])
         #someone else is trying to accept a request
         if post is None or post['uid']!=uid:
             flash("You cannot accept interest on someone else's post")
@@ -241,11 +243,11 @@ def accept_interest(iid):
             flash('This item is already filled')
             return redirect(url_for('profile', username=username))
         else:
-            accept_request(conn, iid)
+            query.accept_request(conn, iid)
             #only donate posts become claimed;request posts stay open
             #until the requester marks them fulfilled
             if post['post_type']== 'Donate':
-                change_post_status(conn, interest['pid'], 'Claimed')
+                query.change_post_status(conn, interest['pid'], 'Claimed')
             flash('Accepted the interest')
             conn.commit()
         return redirect(url_for('profile', username=username))
@@ -259,11 +261,11 @@ def decline_interest(iid):
         flash('please log in first')
         return redirect(url_for('index'))
     with dbi.connect() as conn:
-        interest = get_interest_byiid(conn, iid)
+        interest = query.get_interest_byiid(conn, iid)
         if not interest:
             flash("This request doesn't exist")
             return redirect(url_for('profile', username=username))
-        post = get_post_details(conn, interest['pid'])
+        post = query.get_post_details(conn, interest['pid'])
         #someone else is trying to accept a request
         if post is None or post['uid']!=uid:
             flash("You cannot decline interest on someone else's post")
@@ -272,7 +274,7 @@ def decline_interest(iid):
             flash('This interest cannot be declined.')
             return redirect(url_for('profile', username=username))
 
-        decline_request(conn, iid)
+        query.decline_request(conn, iid)
         flash('Interest declined.')
         return redirect(url_for('profile', username=username))
 
@@ -307,8 +309,8 @@ def profile(username):
             on posts.pid = saved_posts.pid where saved_posts.uid = %s
             and posts.is_deleted = 0 order by saved_posts.sid desc''', [uid])
             saved_posts = curs.fetchall()
-            interests = get_interest_on_my_post(conn, uid)
-            my_interests = get_my_interests(conn, uid)
+            interests = query.get_interest_on_my_post(conn, uid)
+            my_interests = query.get_my_interests(conn, uid)
     return render_template('profile.html', page_title = f"{username}'s Profile", active_posts = active_posts,
                            archived_posts = archived_posts, saved_posts = saved_posts, interests = interests,
                            my_interests = my_interests)
@@ -347,7 +349,7 @@ PHOTO_MIMETYPES = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png'
 def save_photo(conn, pid, file, ext):
     """stores the photo's bytes in picfile under the name <pid>.<ext>"""
     filename=secure_filename(f'{pid}.{ext}')
-    add_photo(conn, pid, filename, PHOTO_MIMETYPES[ext], file.read())
+    query.add_photo(conn, pid, filename, PHOTO_MIMETYPES[ext], file.read())
 
 
 @app.route('/post/', methods=['GET', 'POST'])
@@ -389,10 +391,10 @@ def post():
                                categories=CATEGORIES, form=form,
                                chosen=categories)
     with dbi.connect() as conn:
-        pid=add_post(conn, uid, post_type, title, description, #now we add the post and it will return the pid
+        pid=query.add_post(conn, uid, post_type, title, description, #now we add the post and it will return the pid
                        categories)
         if ext:
-            save_photo(conn, pid, photo, ext) #photo is named after the pid, so it's saved after the post
+            query.save_photo(conn, pid, photo, ext) #photo is named after the pid, so it's saved after the post
     flash(f'Your {post_type.lower()} post was created!')
     return redirect(url_for('post_detail', pid=pid))
 
@@ -402,12 +404,12 @@ def post_detail(pid):
     """shows a single post"""
     uid = session.get('uid')
     with dbi.connect() as conn:
-        p = get_post_details(conn, pid)
+        p = query.get_post_details(conn, pid)
         if p is None:
             flash("That post doesn't exist.")
             return redirect(url_for('index'))
-        interest = get_interest_bypid(conn, pid, uid) if uid else None
-        is_saved = is_saved_post(conn, uid, pid) if uid else False
+        interest = query.get_interest_bypid(conn, pid, uid) if uid else None
+        is_saved = query.is_saved_post(conn, uid, pid) if uid else False
     return render_template('post_detail.html', page_title=p['title'],
                            post=p, uid=uid, interest=interest, is_saved = is_saved)
 
@@ -421,7 +423,7 @@ def edit_post(pid):
         flash('Please log in to edit your post.')
         return redirect(url_for('index'))
     with dbi.connect() as conn:
-        post = get_post_details(conn, pid)
+        post = query.get_post_details(conn, pid)
 
         if post is None:
             flash("That post doesn't exist.")
@@ -477,11 +479,11 @@ def edit_post(pid):
 
         #Update the post's text info
 
-        update_post(conn, pid, title, description, categories)
+        query.update_post(conn, pid, title, description, categories)
 
         #replace the photo only if new one is uploaded
         if ext:
-            save_photo(conn, pid, photo, ext)
+            query.save_photo(conn, pid, photo, ext)
     flash('Your post has been updated.')
     return redirect(url_for('post_detail', pid = pid))
 
@@ -489,7 +491,7 @@ def edit_post(pid):
 def uploaded_photo(filename):
     """sends a post's photo straight from the picfile table"""
     with dbi.connect() as conn:
-        row=get_photo(conn, filename)
+        row=query.get_photo(conn, filename)
     if row is None:
         abort(404)
     return Response(row['photo'], mimetype=row['mimetype'])
@@ -502,7 +504,7 @@ def fulfill_post(pid):
         flash('Please log in first.')
         return redirect(url_for('index'))
     with dbi.connect() as conn:
-        post = get_post_details(conn, pid)
+        post = query.get_post_details(conn, pid)
         if post is None:
             flash("This post doesn't exist")
             return redirect(url_for('profile', username=session['username']))
@@ -513,11 +515,11 @@ def fulfill_post(pid):
             flash('This post is already closed')
             return redirect(url_for('post_detail', pid = pid))
         if post['post_type'] == 'Request':
-            mark_request_fulfilled(conn, pid)
+            query.mark_request_fulfilled(conn, pid)
             close_interest(conn, pid)
         if post['post_type'] == 'Donate':
-            mark_donate_fulfilled(conn, pid)
-            close_interest(conn, pid)
+            query.mark_donate_fulfilled(conn, pid)
+            query.close_interest(conn, pid)
         conn.commit()
     flash("Your request post has been marked fulfilled.")
     return redirect(url_for('profile', username=session['username']))
@@ -531,19 +533,19 @@ def delete_post(pid):
         return redirect (url_for('index'))
 
     with dbi.connect() as conn:
-        post = get_post_details(conn, pid)
+        post = query.get_post_details(conn, pid)
 
         if post is None:
             abort(404)
 
         if post['uid'] != uid or post['post_type'] not in ['Request', 'Donate']:
             abort(403)
-        
+
         if post['post_type'] == 'Request':
-            delete_request_post(conn, pid)
-            
+            query.delete_request_post(conn, pid)
+
         elif post['post_type'] == 'Donate':
-            delete_donate_post(conn, pid)
+            query.delete_donate_post(conn, pid)
 
     flash('Your post has been deleted.')
     return redirect(url_for('profile', username = session['username']))
@@ -557,11 +559,11 @@ def save_post(pid):
         return redirect(url_for('index'))
 
     with dbi.connect() as conn:
-        post = get_post_details(conn, pid)
+        post = query.get_post_details(conn, pid)
         if post is None:
             abort(404)
 
-        add_saved_post(conn, uid, pid)
+        query.add_saved_post(conn, uid, pid)
 
         flash("Post saved.")
         return redirect(url_for('post_detail', pid = pid))
@@ -576,7 +578,7 @@ def unsave_post(pid):
         return redirect(url_for('index'))
 
     with dbi.connect() as conn:
-        remove_saved_post(conn, uid, pid)
+        query.remove_saved_post(conn, uid, pid)
 
     flash('Post removed from saved items.')
     return redirect(url_for('post_detail', pid=pid))
@@ -593,7 +595,7 @@ def chats():
         return redirect(url_for('index'))
 
     with dbi.connect() as conn:
-        conversations = get_chats(conn, uid)
+        conversations = query.get_chats(conn, uid)
 
     return render_template('chats.html',
                            page_title='Chat',
@@ -611,13 +613,13 @@ def chat(pid, other_uid):
         return redirect(url_for('index'))
 
     with dbi.connect() as conn:
-        post = get_post_details(conn, pid)
+        post = query.get_post_details(conn, pid)
 
         if post is None:
             abort(404)
 
         # Check if the current user is part of the conversation
-        conversations = get_chats(conn, uid)
+        conversations = query.get_chats(conn, uid)
         conversation = None
 
         for c in conversations:
@@ -648,13 +650,13 @@ def chat(pid, other_uid):
                 if not message:
                     flash('Message cannot be empty.')
                 else:
-                    add_message(conn, pid, uid, other_uid, message)
+                    query.add_message(conn, pid, uid, other_uid, message)
                     flash('Message sent.')
 
             return redirect(url_for('chat', pid=pid, other_uid=other_uid))
 
         # Retrieve the conversation's messages
-        messages = get_messages(conn, pid, uid, other_uid)
+        messages = query.get_messages(conn, pid, uid, other_uid)
 
     return render_template('chat.html',
                            page_title='Chat',
