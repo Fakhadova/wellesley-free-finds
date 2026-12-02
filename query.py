@@ -171,7 +171,7 @@ def search_posts(conn, keyword, post_type, sort):
     and post type.'''
     search= '%' + keyword + '%'
     curs= dbi.dict_cursor(conn)
-    order= 'ASC' if sort== 'oldest' else 'DESC'
+    order= 'ASC' if sort== 'oldest' else 'DESC' # adding this to make the code more readable and efficient
     curs.execute(f'''
             select p.pid, p.uid, u.username, p.post_type, p.title,
                             p.description, p.category, f.filename as photo_filename,
