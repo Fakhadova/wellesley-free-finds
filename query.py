@@ -18,20 +18,18 @@ def accept_request(conn, iid):
     '''change the status of interest at iid to Accepted'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
-        update interests
-        set status='Accepted'
-        where iid=%s
+            update interests
+            set status='Accepted'
+            where iid=%s
         ''',[iid])
-        # I will commit together with change_status to avoid failure
-
 
 def decline_request(conn, iid):
     '''change the status of interest at iid to Declined'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
-        update interests
-        set status='Declined'
-        where iid=%s
+            update interests
+            set status='Declined'
+            where iid=%s
         ''',[iid])
     conn.commit()
 
@@ -39,7 +37,8 @@ def get_interest_bypid(conn, pid, uid):
     '''getting post request based on pid'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
-            select * from interests
+            select iid, pid, uid, status
+            from interests
             where pid=%s and uid=%s
         ''', [pid, uid])
         return curs.fetchone()
@@ -48,7 +47,8 @@ def get_interest_byiid(conn, iid):
     '''getting post request based on iid'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
-            select * from interests
+            select iid, pid, uid, status
+            from interests
             where iid=%s
         ''', [iid])
         return curs.fetchone()
@@ -71,8 +71,8 @@ def change_post_status(conn, pid, status):
             set status=%s
             where pid=%s
         ''', [status, pid])
-        # I will commit together with accept_request to avoid failure
     return
+
 def get_my_interests(conn, uid):
     '''all requests/offers the user has made, with the poster's username'''
     with dbi.dict_cursor(conn) as curs:
@@ -92,6 +92,7 @@ def get_my_interests(conn, uid):
             ORDER BY i.status, p.posted_at DESC
         ''', [uid])
         return curs.fetchall()
+        
 def get_interest_on_my_post(conn, uid):
     """Returns pending and accepted requests or offers on the user's posts."""
     with dbi.dict_cursor(conn) as curs:
