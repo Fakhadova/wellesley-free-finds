@@ -165,7 +165,7 @@ def make_request(pid):
         return redirect(url_for('index'))
 
     with dbi.connect() as conn:
-        post = query.get_post_details(conn, pid) #get the details of the post they are trying to make a request on
+        post = query.get_post_details(conn, pid) 
         if post is None:
             flash("Post doesn't exist")
             return redirect(url_for('index'))
