@@ -395,3 +395,14 @@ def get_chats(conn, uid):
             ORDER BY p.posted_at DESC
         ''', [uid, uid, uid, uid])
         return curs.fetchall()
+
+def change_status(conn, iid, new_status):
+        ''' Example: user changes the status of their post from 'Claimed' to 'Available'
+        if arrangements fell through. This function updates the status of the interest with the given iid to the new_status.'''
+        with dbi.cursor(conn) as curs:
+            curs.execute('''
+                update interests
+                set status = %s
+                where iid = %s
+            ''', [new_status, iid])
+            conn.commit()

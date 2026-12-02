@@ -64,11 +64,28 @@
                     Edit
                 </a>
 
+            </div>
+            {% endif %}
+
+            <!-- Buttons for fulfilling and completing posts-->
+
+            {% if post.status == 'Open' %}
+            <div class="post-actions">
+            
                 <form method="POST"
                       action="{{ url_for('fulfill_post', pid=post.pid) }}">
                     <button type="submit" class="btn btn-primary">Mark Fulfilled</button>
                 </form>
+            </div>
+            {% endif %}
 
+            {% if post.status == 'Available' %}
+            <div class="post-actions">
+
+                <form method="POST"
+                      action="{{ url_for('fulfill_post', pid=post.pid) }}">
+                    <button type="submit" class="btn btn-primary">Mark Completed</button>
+                </form>
             </div>
             {% endif %}
 
