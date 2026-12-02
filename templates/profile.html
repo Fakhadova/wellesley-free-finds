@@ -75,7 +75,7 @@
             {% if post.status == 'Open' %}
             <div class="post-actions">
                 <form method="POST"
-                      action="{{ url_for('fulfill_request_post', pid=post.pid) }}">
+                      action="{{ url_for('fulfill_post', pid=post.pid) }}">
                     <button type="submit" class="btn btn-success">
                         Mark Fulfilled
                     </button>
