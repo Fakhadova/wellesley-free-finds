@@ -514,13 +514,39 @@ def fulfill_post(pid):
             return redirect(url_for('post_detail', pid = pid))
         if post['post_type'] == 'Request':
             query.mark_request_fulfilled(conn, pid)
-            close_interest(conn, pid)
+            query.close_interest(conn, pid)
         if post['post_type'] == 'Donate':
             query.mark_donate_fulfilled(conn, pid)
             query.close_interest(conn, pid)
         conn.commit()
     flash("Your request post has been marked fulfilled.")
     return redirect(url_for('profile', username=session['username']))
+
+@app.route ('/post/<int:pid>/available/', methods = ['POST'] )
+def available_post(pid):
+    '''Marks a Claimed Donate post as Available and reopens outstanding offers.'''
+    uid = session.get('uid')
+    if not uid:
+        flash('Please log in first.')
+        return redirect(url_for('index'))
+    with dbi.connect() as conn:
+        post = query.get_post_details(conn, pid)
+        if post is None:
+            flash("This post doesn't exist")
+            return redirect(url_for('profile', username=session['username']))
+        if post['uid'] != uid:
+            flash("You can't mark a post as available that is not your own")
+            return redirect(url_for('profile', username=session['username']))
+        if post['status'] != 'Claimed':
+            flash('This post is not currently claimed')
+            return redirect(url_for('post_detail', pid = pid))
+        if post['post_type'] == 'Donate':
+            query.mark_donate_available(conn, pid)
+            query.open_interest(conn, pid)
+        conn.commit()
+    flash("Your donate post has been marked available.")
+    return redirect(url_for('profile', username=session['username']))
+
 
 @app.route('/post/<int:pid>/delete/', methods = ['POST'])
 def delete_post(pid):
@@ -582,7 +608,7 @@ def unsave_post(pid):
     flash('Post removed from saved items.')
     return redirect(url_for('post_detail', pid=pid))
 
-# Private messaging code
+# ----- Private messaging code -------
 
 @app.route('/chats/')
 def chats():

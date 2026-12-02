@@ -397,13 +397,23 @@ def get_chats(conn, uid):
         ''', [uid, uid, uid, uid])
         return curs.fetchall()
 
-def change_status(conn, iid, new_status):
-        ''' Example: user changes the status of their post from 'Claimed' to 'Available'
-        if arrangements fell through. This function updates the status of the interest with the given iid to the new_status.'''
-        with dbi.cursor(conn) as curs:
-            curs.execute('''
-                update interests
-                set status = %s
-                where iid = %s
-            ''', [new_status, iid])
-            conn.commit()
+def mark_donate_available(conn, pid):
+    """Marks a donate post as Available"""
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+        update posts
+        set status = 'Available'
+        where pid = %s and post_type = 'Donate'
+        and is_deleted = 0''',
+        [pid])
+    #commit with re-open interest
+
+def open_interest(conn, pid):
+    """re-opens a post's outstanding offers."""
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+        update interests
+        set status = 'Pending'
+        where pid = %s and status in
+        ('Closed')''', [pid])
+   

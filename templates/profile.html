@@ -88,6 +88,16 @@
                 </form>
             </div>
             {% endif %}
+        <!--- Button for Donate posts that are claimed changing to Available-->
+        {% if post.status == 'Claimed' and post.post_type == 'Donate' %}
+            <div class="post-actions">
+
+                <form method="POST"
+                      action="{{ url_for('available_post', pid=post.pid) }}">
+                    <button type="submit" class="btn btn-primary">Mark Available</button>
+                </form>
+            </div>
+        {% endif %}
 
         </li>
         {% else %}
