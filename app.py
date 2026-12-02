@@ -70,7 +70,6 @@ def register():
             session['username'] = username
             session['uid'] = uid
             session['logged_in'] = True
-            session['visits'] = 1
             flash("Account created successfully.")
             return redirect(url_for('home'))
 
@@ -100,7 +99,6 @@ def login():
                 session['username'] = username
                 session['uid'] = row['uid']
                 session['logged_in'] = True
-                session['visits'] = 1
                 if new_hash is not None:
                     curs.execute('''update users set password_hash = %s where uid = %s''',
                                  [new_hash, row['uid']])
@@ -138,7 +136,6 @@ def user(username=None):
     if 'username' in session:
         username = session['username']
         uid = session['uid']
-        session['visits'] = 1+int(session.get('visits',0))
         return redirect(url_for('home'))
     else:
         flash('you are not logged in. Please login or join')
@@ -164,8 +161,9 @@ def make_request(pid):
         flash('Please login first')
         return redirect(url_for('index'))
 
+    #get the details of the post they are trying to make a request on
     with dbi.connect() as conn:
-        post = query.get_post_details(conn, pid) #get the details of the post they are trying to make a request on
+        post = query.get_post_details(conn, pid) 
         if post is None:
             flash("Post doesn't exist")
             return redirect(url_for('index'))
@@ -539,7 +537,8 @@ def delete_post(pid):
             abort(404)
 
         if post['uid'] != uid or post['post_type'] not in ['Request', 'Donate']:
-            abort(403)
+            flash("You are not authorized to delete this post.")
+            return redirect(url_for('profile', username=session['username']))
 
         if post['post_type'] == 'Request':
             query.delete_request_post(conn, pid)
@@ -627,7 +626,8 @@ def chat(pid, other_uid):
                 conversation = c
 
         if conversation is None:
-            abort(403)
+            flash('You are not part of this conversation.')
+            return redirect(url_for('chats'))
 
         # Archived or canceled conversations are read-only
         can_send = (
@@ -636,10 +636,7 @@ def chat(pid, other_uid):
                 conversation['interest_status'] == 'Accepted'
                 or (
                     post['post_type'] == 'Donate'
-                    and conversation['interest_status'] == 'Pending'
-                )
-            )
-        )
+                    and conversation['interest_status'] == 'Pending')))
 
         if request.method == 'POST':
             if not can_send:
