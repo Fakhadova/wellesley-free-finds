@@ -618,6 +618,8 @@ def chat(pid):
     return render_template('chat.html', page_title='Chat', post=post, messages=messages, recipient_uid=recipient_uid)
 
 
+
+
 if __name__ == '__main__':
     import sys, os
     if len(sys.argv) > 1:
