@@ -212,6 +212,7 @@ def filter_by_statuses(posts, statuses):
         if post['status'] in statuses:
             kept.append(post)
     return kept
+    
 def get_all_active_posts(conn, keyword='', post_type='', categories=[],
                          statuses=[], sort='newest'):
     '''returns the posts shown on home after search, filter and sort'''
