@@ -255,7 +255,7 @@ def update_post(conn, pid, title, description, categories):
             [title, description, ','.join(categories), pid])
     conn.commit()
 
-def mark_reuqest_fulfilled(conn, pid):
+def mark_request_fulfilled(conn, pid):
     """Marks a request post as Fulfilled"""
     with dbi.cursor(conn) as curs:
         curs.execute('''
@@ -367,4 +367,43 @@ def get_messages(conn, pid, user1_uid, user2_uid):
                    (sender_uid = %s and recipient_uid = %s))
             order by sent_at asc
         ''', [pid, user1_uid, user2_uid, user2_uid, user1_uid])
+        return curs.fetchall()
+
+
+def get_chats(conn, uid):
+    '''Retrieves the user's private conversations.'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            SELECT p.pid, p.title, p.post_type,
+                   p.status AS post_status,
+                   i.status AS interest_status,
+                   u.uid AS other_uid,
+                   u.username AS other_username
+            FROM interests i
+            JOIN posts p ON i.pid = p.pid
+            JOIN users u ON (i.uid = u.uid OR p.uid = u.uid)
+                AND u.uid != %s
+            WHERE (i.uid = %s OR p.uid = %s)
+                AND p.is_deleted = 0
+                AND (
+                    i.status = 'Accepted'
+                    OR (
+                        i.status = 'Pending'
+                        AND p.post_type = 'Donate'
+                        AND p.uid = %s
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM messages m
+                        WHERE m.pid = p.pid
+                        AND (
+                            (m.sender_uid = p.uid
+                             AND m.recipient_uid = i.uid)
+                            OR
+                            (m.sender_uid = i.uid
+                             AND m.recipient_uid = p.uid)
+                        )
+                    )
+                )
+            ORDER BY p.posted_at DESC
+        ''', [uid, uid, uid, uid])
         return curs.fetchall()

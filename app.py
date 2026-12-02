@@ -581,45 +581,89 @@ def unsave_post(pid):
     flash('Post removed from saved items.')
     return redirect(url_for('post_detail', pid=pid))
 
-#Private messaging code - once someone accepts a donate or request post, a chat will be asynchronously created between the two users. The chat will be accessible from the chat page in the navigation bar. The chat will be stored in the database and will be accessible to both users. The chat will be archived when the post is marked as completed or fulfilled. 
-@app.route('/chat/<int:pid>/', methods=['GET', 'POST'])
-def chat(pid):
-    """Handles the chat functionality for a specific post."""
+# Private messaging code
+
+@app.route('/chats/')
+def chats():
+    """Displays a list of chats for the logged-in user."""
     uid = session.get('uid')
+
+    if not uid:
+        flash('Please log in first.')
+        return redirect(url_for('index'))
+
+    with dbi.connect() as conn:
+        conversations = get_chats(conn, uid)
+
+    return render_template('chats.html',
+                           page_title='Chat',
+                           conversations=conversations)
+
+
+# Individual conversations
+@app.route('/chat/<int:pid>/<int:other_uid>/', methods=['GET', 'POST'])
+def chat(pid, other_uid):
+    """Handles the chat functionality for a specific post and user."""
+    uid = session.get('uid')
+
     if not uid:
         flash('Please log in first.')
         return redirect(url_for('index'))
 
     with dbi.connect() as conn:
         post = get_post_details(conn, pid)
+
         if post is None:
             abort(404)
 
-        # Determine the recipient based on the post type and the current user
-        if post['post_type'] == 'Donate':
-            recipient_uid = post['uid'] if post['uid'] != uid else None
-        else:
-            interest = get_interest_bypid(conn, pid, uid)
-            recipient_uid = interest['uid'] if interest and interest['uid'] != uid else None
-        #Next we need to check if the recipient is valid and if the post is active
-        if recipient_uid is None:
-            flash('You cannot chat about this post.')
-            return redirect(url_for('post_detail', pid=pid))
-        #Now we handle the GET and POST requests for the chat
+        # Check if the current user is part of the conversation
+        conversations = get_chats(conn, uid)
+        conversation = None
+
+        for c in conversations:
+            if c['pid'] == pid and c['other_uid'] == other_uid:
+                conversation = c
+
+        if conversation is None:
+            abort(403)
+
+        # Archived or canceled conversations are read-only
+        can_send = (
+            post['status'] not in ('Completed', 'Fulfilled')
+            and (
+                conversation['interest_status'] == 'Accepted'
+                or (
+                    post['post_type'] == 'Donate'
+                    and conversation['interest_status'] == 'Pending'
+                )
+            )
+        )
+
         if request.method == 'POST':
-            message = request.form.get('message', '').strip()
-            if not message:
-                flash('Message cannot be empty.')
+            if not can_send:
+                flash('You cannot send messages in this conversation.')
             else:
-                add_message(conn, pid, uid, recipient_uid, message)
-                flash('Message sent.')
-        #Finally we fetch the chat history and render the chat template
-        messages = get_messages(conn, pid, uid, recipient_uid)
-    return render_template('chat.html', page_title='Chat', post=post, messages=messages, recipient_uid=recipient_uid)
+                message = request.form.get('message', '').strip()
 
+                if not message:
+                    flash('Message cannot be empty.')
+                else:
+                    add_message(conn, pid, uid, other_uid, message)
+                    flash('Message sent.')
 
+            return redirect(url_for('chat', pid=pid, other_uid=other_uid))
 
+        # Retrieve the conversation's messages
+        messages = get_messages(conn, pid, uid, other_uid)
 
+    return render_template('chat.html',
+                           page_title='Chat',
+                           post=post,
+                           messages=messages,
+                           recipient_uid=other_uid,
+                           can_send=can_send,
+                           recipient_username=conversation['other_username'],
+                           interest_status=conversation['interest_status'])
 if __name__ == '__main__':
     import sys, os
     if len(sys.argv) > 1:
