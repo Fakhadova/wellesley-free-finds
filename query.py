@@ -171,32 +171,19 @@ def search_posts(conn, keyword, post_type, sort):
     and post type.'''
     search= '%' + keyword + '%'
     curs= dbi.dict_cursor(conn)
-    if sort== 'oldest':
-        curs.execute('''
+    order= 'ASC' if sort== 'oldest' else 'DESC'
+    curs.execute(f'''
             select p.pid, p.uid, u.username, p.post_type, p.title,
-                   p.description, p.category, f.filename as photo_filename,
-                   p.status, p.posted_at
+                            p.description, p.category, f.filename as photo_filename,
+                            p.status, p.posted_at
             from posts p join users u using (uid)
-                         left join picfile f using (pid)
+                                        left join picfile f using (pid)
             where p.is_deleted = 0
-              and p.status not in ('Completed', 'Fulfilled')
-              and p.title like %s
-              and (%s = '' or p.post_type = %s)
-            order by p.posted_at asc
-        ''', [search, post_type, post_type])
-    else:
-        curs.execute('''
-            select p.pid, p.uid, u.username, p.post_type, p.title,
-                   p.description, p.category, f.filename as photo_filename,
-                   p.status, p.posted_at
-            from posts p join users u using (uid)
-                         left join picfile f using (pid)
-            where p.is_deleted = 0
-              and p.status not in ('Completed', 'Fulfilled')
-              and p.title like %s
-              and (%s = '' or p.post_type = %s)
-            order by p.posted_at desc
-        ''', [search, post_type, post_type])
+                and p.status not in ('Completed', 'Fulfilled')
+                and p.title like %s
+                and (%s = '' or p.post_type = %s)
+                order by p.posted_at {order}
+     ''', [search, post_type, post_type])
     return curs.fetchall()
 
 
@@ -234,7 +221,7 @@ def get_all_active_posts(conn, keyword='', post_type='', categories=[],
     return posts
 
 def get_post_details(conn, pid):
-    '''returns a non-deleted post with its author's username, im assuming we need this later'''
+    '''returns a non-deleted post with its author's username'''
     curs = dbi.dict_cursor(conn)
     curs.execute('''
         select p.pid, p.uid, u.username, p.post_type, p.title,
