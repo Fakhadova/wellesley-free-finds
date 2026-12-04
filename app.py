@@ -300,8 +300,10 @@ def notification(username):
     with dbi.connect() as conn:
         incoming_interest = query.get_interest_on_my_post(conn, uid)
         outgoing_interest = query.get_my_interests(conn, uid)
+        notifications = query.get_notification(conn, uid)
     return render_template('notification.html', username=username,
-                            incoming = incoming_interest, outgoing = outgoing_interest)
+                            incoming = incoming_interest, outgoing = outgoing_interest,
+                            notifications=notifications)
 
 
 @app.route('/profile/<username>')

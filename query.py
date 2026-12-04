@@ -134,6 +134,21 @@ def update_notification(conn, recipient_uid, actor_uid, pid, type, iid=None, cid
         ''', [recipient_uid, actor_uid, pid, iid, cid, type])
         conn.commit()
 
+def get_notification(conn, uid):
+    """get all notifications for uid, newest first"""
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select n.nid, n.pid, n.iid, n.cid, n.type, n.is_read, n.created_at,
+                   u.username as actor,
+                   p.title, p.post_type, p.status as post_status, p.is_deleted
+            from notifications n
+                join users u on n.actor_uid = u.uid
+                join posts p on n.pid = p.pid
+            where n.recipient_uid = %s
+            order by n.created_at desc
+        ''', [uid])
+        return curs.fetchall()
+
 #Code for donate listings & request posts
 #making global variables to make life easier and to match it with the db
 CATEGORIES={
