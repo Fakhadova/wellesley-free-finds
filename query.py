@@ -124,13 +124,13 @@ def get_interest_on_my_post(conn, uid):
         ''', [uid])
         return curs.fetchall()
 
-def update_notification(conn, recipient_uid, actor_uid, pid, type, is_read=0, created_at=now(), iid=None, cid=None,):
+def update_notification(conn, recipient_uid, actor_uid, pid, type, iid=None, cid=None,):
     """insert new notification when an action is made"""
     with dbi.cursor(conn) as curs:
         curs.execute('''
             insert into notifications
-            (recipient_uid, actor_uid, pid, iid, cid, type)
-            values (%s, %s, %s, %s, %s, %s)
+            (recipient_uid, actor_uid, pid, iid, cid, type, is_read, created_at)
+            values (%s, %s, %s, %s, %s, %s, 0, now())
         ''', [recipient_uid, actor_uid, pid, iid, cid, type])
         conn.commit()
 

@@ -544,14 +544,13 @@ def fulfill_post(pid):
             interest_list = query.interest_list_bypid(conn, pid)
             for row in interest_list:
                 query.update_notification(conn, row['uid'], uid, pid,
-                              iid=row['iid'], type=
+                              iid=row['iid'], type='StatusChange')
             if post['post_type'] == 'Request':
                 query.mark_request_fulfilled(conn, pid)
                 query.close_interest(conn, pid)
             if post['post_type'] == 'Donate':
                 query.mark_donate_fulfilled(conn, pid)
                 query.close_interest(conn, pid)
-            'StatusChange')
             conn.commit()
     flash("Your request post has been marked fulfilled.")
     return redirect(url_for('profile', username=session['username']))
@@ -615,7 +614,7 @@ def delete_post(pid):
             elif post['post_type'] == 'Donate':
                 query.delete_donate_post(conn, pid)
             interest_list = query.interest_list_bypid(conn, pid)
-            
+
     flash('Your post has been deleted.')
     return redirect(url_for('profile', username = session['username']))
 
