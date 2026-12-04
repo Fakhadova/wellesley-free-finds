@@ -163,7 +163,7 @@ def make_request(pid):
 
     #get the details of the post they are trying to make a request on
     with dbi.connect() as conn:
-        post = query.get_post_details(conn, pid) 
+        post = query.get_post_details(conn, pid)
         if post is None:
             flash("Post doesn't exist")
             return redirect(url_for('index'))
@@ -275,6 +275,12 @@ def decline_interest(iid):
         query.decline_request(conn, iid)
         flash('Interest declined.')
         return redirect(url_for('profile', username=username))
+
+# -----notification------
+@app.route('/notification/<username>')
+def notification(username):
+    return render_template('notification.html')
+
 
 @app.route('/profile/<username>')
 def profile(username):
