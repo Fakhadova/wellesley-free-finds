@@ -90,14 +90,15 @@
         {% else %}
           {{ item }} is now {{ n.post_status }}.
         {% endif %}
-      {% elif n.type == 'Comment' %}
-        <strong>{{ n.actor }}</strong> commented on {{ item }}.
-      {% elif n.type == 'Reply' %}
-        <strong>{{ n.actor }}</strong> replied to your comment on {{ item }}.
-      {% endif %}
+        {% elif n.type in ('Comment', 'Reply') %}
+          <strong>{{ n.actor }}</strong>
+          {{ 'replied to your comment on' if n.type == 'Reply' else 'commented on' }}
+          {{ item }}:
+          <q>{{ n.comment | truncate(80) }}</q>
+        {% endif %}
 
       {% if not n.is_deleted %}
-        <a href="{{ url_for('post_detail', pid=n.pid) }}">View post</a>
+        <a href="{{ url_for('post_detail', pid=n.pid) }}{{ '#comments' if n.cid }}">View post</a>
       {% endif %}
       <small>&middot; {{ n.created_at.strftime('%b %d, %I:%M %p') }}</small>
       <a href="{{ url_for('change_notification_status', nid=n.nid) }}">

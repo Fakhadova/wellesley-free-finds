@@ -521,11 +521,13 @@ def get_notification(conn, uid):
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
             select n.nid, n.pid, n.iid, n.cid, n.type, n.is_read, n.created_at,
-                   u.username as actor,
-                   p.title, p.post_type, p.status as post_status, p.is_deleted
+                u.username as actor,
+                p.title, p.post_type, p.status as post_status, p.is_deleted,
+                c.comment
             from notifications n
                 join users u on n.actor_uid = u.uid
                 join posts p on n.pid = p.pid
+                left join comments c on n.cid = c.cid
             where n.recipient_uid = %s
             order by n.created_at desc
         ''', [uid])
