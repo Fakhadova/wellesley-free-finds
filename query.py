@@ -100,6 +100,7 @@ def get_interest_on_my_post(conn, uid):
             SELECT i.iid,
                    i.status   AS interest_status,
                    u.username AS requester,
+                   u.uid AS requester_id,
                    p.pid, p.title, p.post_type,
                    p.status   AS post_status
             FROM interests i

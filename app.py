@@ -428,10 +428,24 @@ def add_comment(pid):
 
         cid = query.add_comment(conn, pid, uid, comment, parent_cid)
 
+        #the notification update
+        if parent_cid is None:
+            # tell the post owner
+            if post['uid'] != uid:
+                query.update_notification(conn, recipient_uid=post['uid'],
+                                            actor_uid=uid, pid=pid, type='Comment', cid=cid)
+        else:
+            # tell the person replied to, then the post owner
+            notified = {uid}                      # never notify yourself
+            if parent['uid'] not in notified:
+                query.update_notification(conn, recipient_uid=parent['uid'],
+                                            actor_uid=uid, pid=pid, type='Reply', cid=cid)
+                notified.add(parent['uid'])
+            if post['uid'] not in notified:
+                query.update_notification(conn, post['uid'], uid, pid, 'Comment', cid=cid)
 
     flash('Reply posted.' if parent_cid else 'Comment posted.')
     return redirect(url_for('post_detail', pid=pid) + '#comments')
-
 
 
 PHOTO_MIMETYPES = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png',
@@ -502,8 +516,9 @@ def post_detail(pid):
             return redirect(url_for('index'))
         interest = query.get_interest_bypid(conn, pid, uid) if uid else None
         is_saved = query.is_saved_post(conn, uid, pid) if uid else False
+        comments = query.get_comments(conn, pid) if uid else None
     return render_template('post_detail.html', page_title=p['title'],
-                           post=p, uid=uid, interest=interest, is_saved = is_saved)
+                           post=p, uid=uid, interest=interest, is_saved = is_saved, comments=comments)
 
 
 
