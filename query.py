@@ -149,6 +149,26 @@ def get_notification(conn, uid):
         ''', [uid])
         return curs.fetchall()
 
+def change_read_status(conn, nid, status):
+    '''mark notification nid as read'''
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+            update notifications
+            set is_read = %s
+            where nid=%s
+        ''', [status, nid])
+        conn.commit()
+
+def get_notification_status_bynid(conn, nid):
+    '''get notification that has nid'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select is_read
+            from notifications
+            where nid=%s
+        ''', [nid])
+    return curs.fetchone()
+
 #Code for donate listings & request posts
 #making global variables to make life easier and to match it with the db
 CATEGORIES={

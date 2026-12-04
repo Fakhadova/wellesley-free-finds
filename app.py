@@ -305,6 +305,20 @@ def notification(username):
                             incoming = incoming_interest, outgoing = outgoing_interest,
                             notifications=notifications)
 
+@app.route('/mark_read/<nid>')
+def change_notification_status(nid):
+    username = session.get('username')
+    uid = session.get('uid')
+    if not username:
+        flash('please log in first')
+        return redirect(url_for('index'))
+    with dbi.connect() as conn:
+        cur_status = query.get_notification_status_bynid(conn, nid)['is_read']
+        if cur_status == 0:
+            query.change_read_status(conn, nid, 1)
+        if cur_status == 1:
+            query.change_read_status(conn, nid, 0)
+    return redirect(url_for('notification', username=username))
 
 @app.route('/profile/<username>')
 def profile(username):
