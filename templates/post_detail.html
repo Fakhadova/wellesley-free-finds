@@ -75,5 +75,60 @@
 {% endif %}
 {% endif %}
 
+{# ---comments----#}
+<section class="comments" id="comments">
+  <h2>Comments ({{ comments | length }})</h2>
+
+  {# archived posts keep their comments but are read only #}
+  {% set comments_closed = post.status in ('Completed', 'Fulfilled') %}
+
+  {% if comments_closed %}
+    <p class="empty"><em>This post is archived, so comments are closed.</em></p>
+  {% elif uid %}
+    <form class="comment-form" method="POST" action="{{ url_for('add_comment', pid=post.pid) }}">
+      <label for="new-comment" class="sr-only">Write a comment</label>
+      <textarea id="new-comment" name="comment" maxlength="250" rows="2" required
+                placeholder="Ask a question or say something nice..."></textarea>
+      <button type="submit" class="btn btn-primary">Post Comment</button>
+    </form>
+  {% else %}
+    <p><em><a href="{{ url_for('index') }}">Log in</a> to comment.</em></p>
+  {% endif %}
+
+  {% for c in comments %}
+  <div class="comment">
+    <p class="comment-meta"><strong>{{ c.username }}</strong>
+       &middot; {{ c.posted_at.strftime('%b %d, %Y at %I:%M %p') }}</p>
+    <p class="comment-text">{{ c.comment }}</p>
+
+    {# replies with oldest first #}
+    {% for r in c.replies %}
+    <div class="comment reply">
+      <p class="comment-meta"><strong>{{ r.username }}</strong>
+         &middot; {{ r.posted_at.strftime('%b %d, %Y at %I:%M %p') }}</p>
+      <p class="comment-text">{{ r.comment }}</p>
+    </div>
+    {% endfor %}
+
+    {% if uid and not comments_closed %}
+    <details class="reply-box">
+      <summary>Reply</summary>
+      <form class="comment-form" method="POST" action="{{ url_for('add_comment', pid=post.pid) }}">
+        <input type="hidden" name="parent_cid" value="{{ c.cid }}">
+        <label for="reply-{{ c.cid }}" class="sr-only">Reply to {{ c.username }}</label>
+        <textarea id="reply-{{ c.cid }}" name="comment" maxlength="250" rows="2" required
+                  placeholder="Reply to {{ c.username }}..."></textarea>
+        <button type="submit" class="btn">Post Reply</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+  {% else %}
+    {% if not comments_closed %}
+    <p class="empty">No comments yet. Be the first!</p>
+    {% endif %}
+  {% endfor %}
+</section>
+
 </article>
 {% endblock %}

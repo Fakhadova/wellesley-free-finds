@@ -338,7 +338,7 @@ def category_labels(category_set):
     return [CATEGORIES.get(c,c) for c in category_set.split(',') if c]
 
 
-@app.errorhandler(413) #we need to check if this works
+@app.errorhandler(413) 
 def photo_too_large(err):
     flash('That photo is too large (max 5 MB).')
     return redirect(url_for('post'))
@@ -421,10 +421,65 @@ def post_detail(pid):
         if p is None:
             flash("That post doesn't exist.")
             return redirect(url_for('index'))
+        #archived posts (Completed/Fulfilled) are only visible to their owner
+        if p['status'] in ('Completed', 'Fulfilled') and p['uid']!= uid:
+            flash('That post is no longer available.')
+            return redirect(url_for('index'))
         interest = query.get_interest_bypid(conn, pid, uid) if uid else None
         is_saved = query.is_saved_post(conn, uid, pid) if uid else False
+        comments = query.get_comments(conn, pid)
     return render_template('post_detail.html', page_title=p['title'],
-                           post=p, uid=uid, interest=interest, is_saved = is_saved)
+                           post=p, uid=uid, interest=interest, is_saved = is_saved,
+                           comments=comments)
+
+
+#-----Comments-----
+@app.route('/post/<int:pid>/comment/', methods=['POST'])
+def add_comment(pid):
+    """Adds a comment to a post, or a reply if the form sends a parent_cid back"""
+    uid= session.get('uid')
+    if not uid:
+        flash('Please log in to comment.')
+        return redirect(url_for('index'))
+
+    comment= request.form.get('comment', '').strip()
+    parent_cid= request.form.get('parent_cid')   #only sent by the reply forms
+
+    if not comment or len(comment) > 250:
+        flash('Comments must be 1 to 250 characters.')
+        return redirect(url_for('post_detail', pid=pid) + '#comments')
+
+    with dbi.connect() as conn:
+        post= query.get_post_details(conn, pid)
+        if post is None:
+            flash("That post doesn't exist.")
+            return redirect(url_for('home'))
+
+        #archived posts are read only, so no new comments or replies
+        if post['status'] in ('Completed', 'Fulfilled'):
+            flash('This post is archived, so comments are closed.')
+            return redirect(url_for('post_detail', pid=pid) + '#comments')
+
+        if parent_cid:
+            parent= query.get_comment(conn, parent_cid)
+            #the comment being replied to must exist and be on this same post
+            if parent is None or parent['pid'] != pid:
+                flash("That comment doesn't exist.")
+                return redirect(url_for('post_detail', pid=pid) + '#comments')
+            #replies only go one level deep
+            #is attached to the original top-level comment
+            if parent['parent_cid'] is not None:
+                parent_cid= parent['parent_cid']
+            else:
+                parent_cid= parent['cid']
+        else:
+            parent_cid= None
+
+        cid = query.add_comment(conn, pid, uid, comment, parent_cid)
+ 
+
+    flash('Reply posted.' if parent_cid else 'Comment posted.')
+    return redirect(url_for('post_detail', pid=pid) + '#comments')
 
 
 
