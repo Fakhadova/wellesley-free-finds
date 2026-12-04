@@ -577,9 +577,7 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
 }
 
 
-/* ===================== small action buttons =====================
-   used on profile (Edit, Mark Fulfilled, Delete, Accept, ...) and
-   the edit form. add class="btn", plus btn-primary or btn-danger */
+/* action buttons */
 .btn {
     display: inline-block;
     padding: 0.35em 0.8em;
@@ -660,6 +658,70 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
     padding: 0.75em 1.2em;
 }
 
+/* --- comments----*/
+.comments {
+    margin-top: 2em;
+    padding-top: 1em;
+    border-top: 2px solid #e3e3e3;
+    max-width: 700px;
+}
+.comment-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5em;
+    margin-bottom: 1.2em;
+}
+.comment-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: var(--font-family);
+    font-size: 0.95em;
+    padding: 0.6em 0.8em;
+    border: 2px solid #e3e3e3;
+    border-radius: 8px;
+    resize: vertical;
+}
+.comment-form textarea:focus {
+    outline: none;
+    border-color: var(--color-header);
+}
+.comment {
+    background-color: white;
+    border: 1px solid #e3e3e3;
+    border-radius: 8px;
+    padding: 0.6em 0.9em;
+    margin-bottom: 0.8em;
+}
+/* replies are indented */
+.comment.reply {
+    margin: 0.5em 0 0.5em 1.5em;
+    border-left: 4px solid var(--color-focus);
+    background-color: #f7f9fc;
+}
+.comment-meta {
+    margin: 0 0 0.2em;
+    font-size: 0.8em;
+    color: #666;
+}
+.comment-text {
+    margin: 0;
+    white-space: pre-line;  
+    overflow-wrap: anywhere; /* long words/links don't stretch the page */
+}
+.reply-box summary {
+    cursor: pointer;
+    font-size: 0.85em;
+    font-weight: bold;
+    color: var(--color-header);
+    margin-top: 0.4em;
+}
+.reply-box .comment-form {
+    margin: 0.5em 0 0;
 .recent-activity .unread {
   font-weight: bold;
+}
+
+.read{
+    color: #666;
 }

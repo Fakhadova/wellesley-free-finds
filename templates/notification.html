@@ -68,7 +68,7 @@
   {% if notifications %}
   <ul>
     {% for n in notifications %}
-    <li class="{{ 'unread' if not n.is_read }}">
+    <li class="{{ 'unread' if not n.is_read else 'read' }}">
       {% set item = n.title %}
 
       {% if n.type == 'NewRequest' %}
@@ -100,6 +100,9 @@
         <a href="{{ url_for('post_detail', pid=n.pid) }}">View post</a>
       {% endif %}
       <small>&middot; {{ n.created_at.strftime('%b %d, %I:%M %p') }}</small>
+      <a href="{{ url_for('change_notification_status', nid=n.nid) }}">
+        {{ 'Mark Unread' if n.is_read else 'Mark Read' }}
+      </a>
     </li>
     {% endfor %}
   </ul>

@@ -112,6 +112,26 @@ def get_interest_on_my_post(conn, uid):
         ''', [uid])
         return curs.fetchall()
 
+def change_read_status(conn, nid, status):
+    '''mark notification nid as read'''
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+            update notifications
+            set is_read = %s
+            where nid=%s
+        ''', [status, nid])
+        conn.commit()
+
+def get_notification_status_bynid(conn, nid):
+    '''get notification that has nid'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select is_read
+            from notifications
+            where nid=%s
+        ''', [nid])
+    return curs.fetchone()
+
 #Code for donate listings & request posts
 #making global variables to make life easier and to match it with the db
 CATEGORIES={
@@ -397,55 +417,22 @@ def get_chats(conn, uid):
         ''', [uid, uid, uid, uid])
         return curs.fetchall()
 
-def change_status(conn, iid, new_status):
-        ''' Example: user changes the status of their post from 'Claimed' to 'Available'
-        if arrangements fell through. This function updates the status of the interest with the given iid to the new_status.'''
-        with dbi.cursor(conn) as curs:
-            curs.execute('''
-                update interests
-                set status = %s
-                where iid = %s
-            ''', [new_status, iid])
-            conn.commit()
+def mark_donate_available(conn, pid):
+    """Marks a donate post as Available"""
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+        update posts
+        set status = 'Available'
+        where pid = %s and post_type = 'Donate'
+        and is_deleted = 0''',
+        [pid])
+    #commit with re-open interest
 
-def fetch_user_posts(conn, uid):
-    '''Fetches the user's active, archived, and saved posts from the database.'''
-    with dbi.dict_cursor(conn) as curs:
-        curs.execute('''SELECT p.pid, p.uid, p.post_type, p.title,
-        p.description, p.category, p.status, p.posted_at,
-        u.username, f.filename AS photo_filename
-        FROM posts p
-        JOIN users u ON p.uid = u.uid
-        LEFT JOIN picfile f ON p.pid = f.pid
-        WHERE p.uid = %s
-        AND p.is_deleted = 0
-        AND p.status NOT IN ('Completed', 'Fulfilled')
-        ORDER BY p.posted_at DESC''', [uid])
-        active_posts = curs.fetchall()
-
-        curs.execute('''SELECT * from posts where uid = %s and is_deleted = 0
-        and status in ('Completed', 'Fulfilled')
-        order by posted_at desc''', [uid])
-        archived_posts = curs.fetchall()
-        
-        curs.execute('''SELECT posts.* from posts join saved_posts
-        on posts.pid = saved_posts.pid where saved_posts.uid = %s
-        and posts.is_deleted = 0 order by saved_posts.sid desc''', [uid])
-        saved_posts = curs.fetchall()
-        
-    return active_posts, archived_posts, saved_posts
-
-    def fetch_user_interests(conn, uid):
-        '''Fetches the user's interests from the database.'''
-        with dbi.dict_cursor(conn) as curs:
-            curs.execute('''SELECT i.iid, i.pid, i.uid, i.status,
-            p.title, p.post_type, p.status AS post_status,
-            u.username AS poster_username
-            FROM interests i
-            JOIN posts p ON i.pid = p.pid
-            JOIN users u ON p.uid = u.uid
-            WHERE i.uid = %s
-            AND p.is_deleted = 0
-            ORDER BY i.iid DESC''', [uid])
-            interests = curs.fetchall()
-        return interests
+def open_interest(conn, pid):
+    """re-opens a post's outstanding offers."""
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+        update interests
+        set status = 'Pending'
+        where pid = %s and status in
+        ('Closed')''', [pid])
