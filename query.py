@@ -33,6 +33,17 @@ def decline_request(conn, iid):
         ''',[iid])
     conn.commit()
 
+def interest_list_bypid(conn, pid):
+    '''getting all the uid who is interested in a post with pid'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select uid, iid
+            from interests
+            where pid=%s
+            and status in ('Pending', 'Accepted')
+        ''',[pid])
+        return curs.fetchall()
+
 def get_interest_bypid(conn, pid, uid):
     '''getting post request based on pid'''
     with dbi.dict_cursor(conn) as curs:
@@ -112,6 +123,16 @@ def get_interest_on_my_post(conn, uid):
             ORDER BY p.posted_at DESC, i.iid
         ''', [uid])
         return curs.fetchall()
+
+def update_notification(conn, recipient_uid, actor_uid, pid, type, is_read=0, created_at=now(), iid=None, cid=None,):
+    """insert new notification when an action is made"""
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+            insert into notifications
+            (recipient_uid, actor_uid, pid, iid, cid, type)
+            values (%s, %s, %s, %s, %s, %s)
+        ''', [recipient_uid, actor_uid, pid, iid, cid, type])
+        conn.commit()
 
 #Code for donate listings & request posts
 #making global variables to make life easier and to match it with the db
