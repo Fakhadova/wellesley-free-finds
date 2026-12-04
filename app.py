@@ -163,7 +163,7 @@ def make_request(pid):
 
     #get the details of the post they are trying to make a request on
     with dbi.connect() as conn:
-        post = query.get_post_details(conn, pid)
+        post = query.get_post_details(conn, pid) 
         if post is None:
             flash("Post doesn't exist")
             return redirect(url_for('index'))
@@ -177,13 +177,6 @@ def make_request(pid):
                 flash('You already have an active request or offer.')
             else:
                 query.add_request(conn, sid, pid, 'Pending')
-                request_id = query.get_interest_bypid(conn, pid, sid)['iid']
-                if post['post_type'] == 'Request':
-                    query.update_notification(conn, recipient_uid=post['uid'],
-                                            actor_uid=sid, pid=post['pid'], iid=request_id, type='NewRequest')
-                else:
-                    query.update_notification(conn, recipient_uid=post['uid'],
-                                            actor_uid=sid, pid=post['pid'], iid=request_id, type='NewOffer')
                 flash('Request or offer sent.')
         return redirect(url_for('post_detail', pid=pid))
 
@@ -219,8 +212,6 @@ def cancel_request(pid):
             print('it is working')
             query.change_post_status(conn, pid, 'Available')
         query.withdraw_interest(conn, interest['iid'])
-        query.update_notification(conn, recipient_uid=post['uid'],
-                                    actor_uid=uid, pid=post['pid'],iid=interest['iid'], type='Withdrawn')
         conn.commit()
         flash("Your request was withdrawn")
         return redirect(url_for('post_detail', pid=pid))
@@ -256,8 +247,6 @@ def accept_interest(iid):
             if post['post_type']== 'Donate':
                 query.change_post_status(conn, interest['pid'], 'Claimed')
             flash('Accepted the interest')
-            query.update_notification(conn, recipient_uid=interest['uid'],
-                                    actor_uid=uid, pid=post['pid'],iid=iid, type='Accepted')
             conn.commit()
         return redirect(url_for('profile', username=username))
 
@@ -284,26 +273,8 @@ def decline_interest(iid):
             return redirect(url_for('profile', username=username))
 
         query.decline_request(conn, iid)
-        query.update_notification(conn, recipient_uid=interest['uid'],
-                                    actor_uid=uid, pid=post['pid'],iid=iid, type='Declined')
         flash('Interest declined.')
         return redirect(url_for('profile', username=username))
-
-# -----notification------
-@app.route('/notification/<username>')
-def notification(username):
-    username = session.get('username')
-    uid = session.get('uid')
-    if not username:
-        flash('please log in first')
-        return redirect(url_for('index'))
-    with dbi.connect() as conn:
-        incoming_interest = query.get_interest_on_my_post(conn, uid)
-        outgoing_interest = query.get_my_interests(conn, uid)
-        notifications = query.get_notification(conn, uid)
-    return render_template('notification.html', username=username,
-                            incoming = incoming_interest, outgoing = outgoing_interest,
-                            notifications=notifications)
 
 
 @app.route('/profile/<username>')
@@ -313,35 +284,13 @@ def profile(username):
         flash('You are not authorized to view this profile.')
         return redirect(url_for('index'))
     uid = session['uid']
-
-    # Fetch the user's donate and request posts from the database
+    #Next we get the user's active, archived, and saved posts, as well as their interests using the query function: fetch_user_posts(conn, uid)
     with dbi.connect() as conn:
-        with dbi.dict_cursor(conn) as curs:
-            curs.execute('''SELECT p.pid, p.uid, p.post_type, p.title,
-            p.description, p.category, p.status, p.posted_at,
-            u.username, f.filename AS photo_filename
-            FROM posts p
-            JOIN users u ON p.uid = u.uid
-            LEFT JOIN picfile f ON p.pid = f.pid
-            WHERE p.uid = %s
-            AND p.is_deleted = 0
-            AND p.status NOT IN ('Completed', 'Fulfilled')
-            ORDER BY p.posted_at DESC''', [uid])
-            active_posts = curs.fetchall()
-
-            curs.execute('''SELECT * from posts where uid = %s and is_deleted = 0
-            and status in ('Completed', 'Fulfilled')
-            order by posted_at desc''', [uid])
-            archived_posts = curs.fetchall()
-            curs.execute('''SELECT posts.* from posts join saved_posts
-            on posts.pid = saved_posts.pid where saved_posts.uid = %s
-            and posts.is_deleted = 0 order by saved_posts.sid desc''', [uid])
-            saved_posts = curs.fetchall()
-            interests = query.get_interest_on_my_post(conn, uid)
-            my_interests = query.get_my_interests(conn, uid)
+        active_posts, archived_posts, saved_posts, interests = query.fetch_user_posts(conn, uid)
+        my_interests = query.fetch_user_interests(conn, uid)
     return render_template('profile.html', page_title = f"{username}'s Profile", active_posts = active_posts,
-                           archived_posts = archived_posts, saved_posts = saved_posts, interests = interests,
-                           my_interests = my_interests)
+                        archived_posts = archived_posts, saved_posts = saved_posts, interests = interests,
+                        my_interests = my_interests)
 
 
 # Donate Listings & Request Posts Code
@@ -542,52 +491,15 @@ def fulfill_post(pid):
         if post['status'] not in ('Available', 'Open', 'Claimed'):
             flash('This post is already closed')
             return redirect(url_for('post_detail', pid = pid))
-        else:
-            interest_list = query.interest_list_bypid(conn, pid)
-            for row in interest_list:
-                query.update_notification(conn, row['uid'], uid, pid,
-                              iid=row['iid'], type='StatusChange')
-            if post['post_type'] == 'Request':
-                query.mark_request_fulfilled(conn, pid)
-                query.close_interest(conn, pid)
-            if post['post_type'] == 'Donate':
-                query.mark_donate_fulfilled(conn, pid)
-                query.close_interest(conn, pid)
-            conn.commit()
+        if post['post_type'] == 'Request':
+            query.mark_request_fulfilled(conn, pid)
+            close_interest(conn, pid)
+        if post['post_type'] == 'Donate':
+            query.mark_donate_fulfilled(conn, pid)
+            query.close_interest(conn, pid)
+        conn.commit()
     flash("Your request post has been marked fulfilled.")
     return redirect(url_for('profile', username=session['username']))
-
-@app.route ('/post/<int:pid>/available/', methods = ['POST'] )
-def available_post(pid):
-    '''Marks a Claimed Donate post as Available and reopens outstanding offers.'''
-    uid = session.get('uid')
-    if not uid:
-        flash('Please log in first.')
-        return redirect(url_for('index'))
-    with dbi.connect() as conn:
-        post = query.get_post_details(conn, pid)
-        if post is None:
-            flash("This post doesn't exist")
-            return redirect(url_for('profile', username=session['username']))
-        if post['uid'] != uid:
-            flash("You can't mark a post as available that is not your own")
-            return redirect(url_for('profile', username=session['username']))
-        else:
-            if post['status'] != 'Claimed':
-                flash('This post is not currently claimed')
-                return redirect(url_for('post_detail', pid = pid))
-            if post['post_type'] == 'Donate':
-                query.mark_donate_available(conn, pid)
-                query.open_interest(conn, pid)
-            interest_list = query.interest_list_bypid(conn, pid)
-            for row in interest_list:
-                query.update_notification(conn, row['uid'], uid, pid,
-                              iid=row['iid'], type='StatusChange')
-            conn.commit()
-
-    flash("Your donate post has been marked available.")
-    return redirect(url_for('profile', username=session['username']))
-
 
 @app.route('/post/<int:pid>/delete/', methods = ['POST'])
 def delete_post(pid):
@@ -606,16 +518,12 @@ def delete_post(pid):
         if post['uid'] != uid or post['post_type'] not in ['Request', 'Donate']:
             flash("You are not authorized to delete this post.")
             return redirect(url_for('profile', username=session['username']))
-        else:
-            for row in interest_list:
-                query.update_notification(conn, row['uid'], uid, pid,
-                              iid=row['iid'], type='StatusChange')
-            if post['post_type'] == 'Request':
-                query.delete_request_post(conn, pid)
 
-            elif post['post_type'] == 'Donate':
-                query.delete_donate_post(conn, pid)
-            interest_list = query.interest_list_bypid(conn, pid)
+        if post['post_type'] == 'Request':
+            query.delete_request_post(conn, pid)
+
+        elif post['post_type'] == 'Donate':
+            query.delete_donate_post(conn, pid)
 
     flash('Your post has been deleted.')
     return redirect(url_for('profile', username = session['username']))
@@ -653,7 +561,7 @@ def unsave_post(pid):
     flash('Post removed from saved items.')
     return redirect(url_for('post_detail', pid=pid))
 
-# ----- Private messaging code -------
+# Private messaging code
 
 @app.route('/chats/')
 def chats():
