@@ -33,17 +33,6 @@ def decline_request(conn, iid):
         ''',[iid])
     conn.commit()
 
-def interest_list_bypid(conn, pid):
-    '''getting all the uid who is interested in a post with pid'''
-    with dbi.dict_cursor(conn) as curs:
-        curs.execute('''
-            select uid, iid
-            from interests
-            where pid=%s
-            and status in ('Pending', 'Accepted')
-        ''',[pid])
-        return curs.fetchall()
-
 def get_interest_bypid(conn, pid, uid):
     '''getting post request based on pid'''
     with dbi.dict_cursor(conn) as curs:
@@ -103,7 +92,7 @@ def get_my_interests(conn, uid):
             ORDER BY i.status, p.posted_at DESC
         ''', [uid])
         return curs.fetchall()
-
+        
 def get_interest_on_my_post(conn, uid):
     """Returns pending and accepted requests or offers on the user's posts."""
     with dbi.dict_cursor(conn) as curs:
@@ -111,7 +100,6 @@ def get_interest_on_my_post(conn, uid):
             SELECT i.iid,
                    i.status   AS interest_status,
                    u.username AS requester,
-                   u.uid as requester_id,
                    p.pid, p.title, p.post_type,
                    p.status   AS post_status
             FROM interests i
@@ -123,51 +111,6 @@ def get_interest_on_my_post(conn, uid):
             ORDER BY p.posted_at DESC, i.iid
         ''', [uid])
         return curs.fetchall()
-
-def update_notification(conn, recipient_uid, actor_uid, pid, type, iid=None, cid=None,):
-    """insert new notification when an action is made"""
-    with dbi.cursor(conn) as curs:
-        curs.execute('''
-            insert into notifications
-            (recipient_uid, actor_uid, pid, iid, cid, type, is_read, created_at)
-            values (%s, %s, %s, %s, %s, %s, 0, now())
-        ''', [recipient_uid, actor_uid, pid, iid, cid, type])
-        conn.commit()
-
-def get_notification(conn, uid):
-    """get all notifications for uid, newest first"""
-    with dbi.dict_cursor(conn) as curs:
-        curs.execute('''
-            select n.nid, n.pid, n.iid, n.cid, n.type, n.is_read, n.created_at,
-                   u.username as actor,
-                   p.title, p.post_type, p.status as post_status, p.is_deleted
-            from notifications n
-                join users u on n.actor_uid = u.uid
-                join posts p on n.pid = p.pid
-            where n.recipient_uid = %s
-            order by n.created_at desc
-        ''', [uid])
-        return curs.fetchall()
-
-def change_read_status(conn, nid, status):
-    '''mark notification nid as read'''
-    with dbi.cursor(conn) as curs:
-        curs.execute('''
-            update notifications
-            set is_read = %s
-            where nid=%s
-        ''', [status, nid])
-        conn.commit()
-
-def get_notification_status_bynid(conn, nid):
-    '''get notification that has nid'''
-    with dbi.dict_cursor(conn) as curs:
-        curs.execute('''
-            select is_read
-            from notifications
-            where nid=%s
-        ''', [nid])
-    return curs.fetchone()
 
 #Code for donate listings & request posts
 #making global variables to make life easier and to match it with the db
@@ -269,7 +212,7 @@ def filter_by_statuses(posts, statuses):
         if post['status'] in statuses:
             kept.append(post)
     return kept
-
+    
 def get_all_active_posts(conn, keyword='', post_type='', categories=[],
                          statuses=[], sort='newest'):
     '''returns the posts shown on home after search, filter and sort'''
@@ -454,76 +397,55 @@ def get_chats(conn, uid):
         ''', [uid, uid, uid, uid])
         return curs.fetchall()
 
-def mark_donate_available(conn, pid):
-    """Marks a donate post as Available"""
-    with dbi.cursor(conn) as curs:
-        curs.execute('''
-        update posts
-        set status = 'Available'
-        where pid = %s and post_type = 'Donate'
-        and is_deleted = 0''',
-        [pid])
-    #commit with re-open interest
+def change_status(conn, iid, new_status):
+        ''' Example: user changes the status of their post from 'Claimed' to 'Available'
+        if arrangements fell through. This function updates the status of the interest with the given iid to the new_status.'''
+        with dbi.cursor(conn) as curs:
+            curs.execute('''
+                update interests
+                set status = %s
+                where iid = %s
+            ''', [new_status, iid])
+            conn.commit()
 
-def open_interest(conn, pid):
-    """re-opens a post's outstanding offers."""
-    with dbi.cursor(conn) as curs:
-        curs.execute('''
-        update interests
-        set status = 'Pending'
-        where pid = %s and status in
-        ('Closed')''', [pid])
-
-
-# -----Comments----
-
-def add_comment(conn, pid, uid, comment, parent_cid=None):
-    '''adds a comment to a post and returns its cid.
-    parent_cid is None for a top-level comment,or the cid of the
-    comment being replied to'''
-    with dbi.cursor(conn) as curs:
-        curs.execute('''
-            insert into comments (pid, uid, parent_cid, comment, posted_at)
-            values (%s, %s, %s, %s, now())
-        ''', [pid, uid, parent_cid, comment])
-        conn.commit()
-        return curs.lastrowid
-
-def get_comment(conn, cid):
-    '''returns one comment or None'''
+def fetch_user_posts(conn, uid):
+    '''Fetches the user's active, archived, and saved posts from the database.'''
     with dbi.dict_cursor(conn) as curs:
-        curs.execute('''
-            select cid, pid, uid, parent_cid
-            from comments
-            where cid = %s
-        ''', [cid])
-        return curs.fetchone()
+        curs.execute('''SELECT p.pid, p.uid, p.post_type, p.title,
+        p.description, p.category, p.status, p.posted_at,
+        u.username, f.filename AS photo_filename
+        FROM posts p
+        JOIN users u ON p.uid = u.uid
+        LEFT JOIN picfile f ON p.pid = f.pid
+        WHERE p.uid = %s
+        AND p.is_deleted = 0
+        AND p.status NOT IN ('Completed', 'Fulfilled')
+        ORDER BY p.posted_at DESC''', [uid])
+        active_posts = curs.fetchall()
 
-def get_comments(conn, pid):
-    '''returns the top level comments on a post newest first.
-    each comment has a replies list with its replies oldest first'''
-    with dbi.dict_cursor(conn) as curs:
-        curs.execute('''
-            select c.cid, c.parent_cid, c.comment, c.posted_at, u.username
-            from comments c join users u using (uid)
-            where c.pid = %s
-            order by c.posted_at desc, c.cid desc
-        ''', [pid])
-        rows = curs.fetchall()
+        curs.execute('''SELECT * from posts where uid = %s and is_deleted = 0
+        and status in ('Completed', 'Fulfilled')
+        order by posted_at desc''', [uid])
+        archived_posts = curs.fetchall()
+        
+        curs.execute('''SELECT posts.* from posts join saved_posts
+        on posts.pid = saved_posts.pid where saved_posts.uid = %s
+        and posts.is_deleted = 0 order by saved_posts.sid desc''', [uid])
+        saved_posts = curs.fetchall()
+        
+    return active_posts, archived_posts, saved_posts
 
-    #finds the top level comments first
-    top_level= []
-    for row in rows:
-        if row['parent_cid'] is None:
-            row['replies'] = []
-            top_level.append(row)
-
-    #puts each reply under its comment
-    #rows are newest first so inserts at the front to get oldest first
-    by_cid={}
-    for comment in top_level:
-        by_cid[comment['cid']]= comment
-    for row in rows:
-        if row['parent_cid'] in by_cid:
-            by_cid[row['parent_cid']]['replies'].insert(0, row)
-    return top_level
+    def fetch_user_interests(conn, uid):
+        '''Fetches the user's interests from the database.'''
+        with dbi.dict_cursor(conn) as curs:
+            curs.execute('''SELECT i.iid, i.pid, i.uid, i.status,
+            p.title, p.post_type, p.status AS post_status,
+            u.username AS poster_username
+            FROM interests i
+            JOIN posts p ON i.pid = p.pid
+            JOIN users u ON p.uid = u.uid
+            WHERE i.uid = %s
+            AND p.is_deleted = 0
+            ORDER BY i.iid DESC''', [uid])
+            interests = curs.fetchall()
+        return interests
