@@ -721,3 +721,7 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
 .recent-activity .unread {
   font-weight: bold;
 }
+
+.read{
+    color: #666;
+}
