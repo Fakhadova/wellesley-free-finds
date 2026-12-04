@@ -473,3 +473,57 @@ def open_interest(conn, pid):
         set status = 'Pending'
         where pid = %s and status in
         ('Closed')''', [pid])
+
+
+# -----Comments----
+
+def add_comment(conn, pid, uid, comment, parent_cid=None):
+    '''adds a comment to a post and returns its cid.
+    parent_cid is None for a top-level comment,or the cid of the
+    comment being replied to'''
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+            insert into comments (pid, uid, parent_cid, comment, posted_at)
+            values (%s, %s, %s, %s, now())
+        ''', [pid, uid, parent_cid, comment])
+        conn.commit()
+        return curs.lastrowid
+
+def get_comment(conn, cid):
+    '''returns one comment or None'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select cid, pid, uid, parent_cid
+            from comments
+            where cid = %s
+        ''', [cid])
+        return curs.fetchone()
+
+def get_comments(conn, pid):
+    '''returns the top level comments on a post newest first.
+    each comment has a replies list with its replies oldest first'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select c.cid, c.parent_cid, c.comment, c.posted_at, u.username
+            from comments c join users u using (uid)
+            where c.pid = %s
+            order by c.posted_at desc, c.cid desc
+        ''', [pid])
+        rows = curs.fetchall()
+
+    #finds the top level comments first
+    top_level= []
+    for row in rows:
+        if row['parent_cid'] is None:
+            row['replies'] = []
+            top_level.append(row)
+
+    #puts each reply under its comment
+    #rows are newest first so inserts at the front to get oldest first
+    by_cid={}
+    for comment in top_level:
+        by_cid[comment['cid']]= comment
+    for row in rows:
+        if row['parent_cid'] in by_cid:
+            by_cid[row['parent_cid']]['replies'].insert(0, row)
+    return top_level
