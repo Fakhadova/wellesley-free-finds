@@ -580,7 +580,7 @@ def available_post(pid):
             interest_list = query.interest_list_bypid(conn, pid)
             for row in interest_list:
                 query.update_notification(conn, row['uid'], uid, pid,
-                              iid=row['iid'], ntype='StatusChange')
+                              iid=row['iid'], type='StatusChange')
             conn.commit()
 
     flash("Your donate post has been marked available.")
@@ -607,7 +607,7 @@ def delete_post(pid):
         else:
             for row in interest_list:
                 query.update_notification(conn, row['uid'], uid, pid,
-                              iid=row['iid'], ntype='StatusChange')
+                              iid=row['iid'], type='StatusChange')
             if post['post_type'] == 'Request':
                 query.delete_request_post(conn, pid)
 
