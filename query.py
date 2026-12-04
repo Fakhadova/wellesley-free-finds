@@ -92,7 +92,7 @@ def get_my_interests(conn, uid):
             ORDER BY i.status, p.posted_at DESC
         ''', [uid])
         return curs.fetchall()
-        
+
 def get_interest_on_my_post(conn, uid):
     """Returns pending and accepted requests or offers on the user's posts."""
     with dbi.dict_cursor(conn) as curs:
@@ -100,6 +100,7 @@ def get_interest_on_my_post(conn, uid):
             SELECT i.iid,
                    i.status   AS interest_status,
                    u.username AS requester,
+                   u.uid as requester_id,
                    p.pid, p.title, p.post_type,
                    p.status   AS post_status
             FROM interests i
@@ -212,7 +213,7 @@ def filter_by_statuses(posts, statuses):
         if post['status'] in statuses:
             kept.append(post)
     return kept
-    
+
 def get_all_active_posts(conn, keyword='', post_type='', categories=[],
                          statuses=[], sort='newest'):
     '''returns the posts shown on home after search, filter and sort'''
@@ -416,4 +417,3 @@ def open_interest(conn, pid):
         set status = 'Pending'
         where pid = %s and status in
         ('Closed')''', [pid])
-   

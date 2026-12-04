@@ -1,17 +1,65 @@
 {% extends "base.html" %}
 
 {% block main_content %}
+<h1>Notifications</h1>
 
-<h1>
-     Welcome to your notification, {{ session['username']}}
-</h1>
-<div class = "incoming-request">
-    <h2>Incoming requests</h2>
+<div class="incoming-request">
+  <h2>Incoming Requests &amp; Offers</h2>
+  {% if incoming %}
+  <ul>
+    {% for i in incoming %}
+    <li>
+        <strong>{{ i.requester }}</strong>
+        {{ 'requested' if i.post_type == 'Donate' else 'offered' }}
+        <a href="{{ url_for('post_detail', pid=i.pid) }}">{{ i.title }}</a>
+        &middot; {{ i.interest_status }}
 
+        {% if i.interest_status == 'Pending' %}
+            {% if i.post_status in ('Available', 'Open') %}
+<!--This part def can be benefitted from using js (change a button from accpet to contact)-->
+            <form method="POST" action="{{ url_for('accept_interest', iid=i.iid) }}" style="display:inline">
+                <button type="submit">Accept</button>
+            </form>
+            {% endif %}
+        <form method="POST" action="{{ url_for('decline_interest', iid=i.iid) }}" style="display:inline">
+            <button type="submit">Decline</button>
+        </form>
+        {% endif %}
+        {% if i.interest_status == 'Accepted' %}
+            <form method="POST" action="{{ url_for('chat', pid=i.pid, other_uid=i.requester_id) }}" style="display:inline">
+                <button type="submit">Contact the person</button>
+            </form>
+        {% endif %}
+
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <p>No one has requested or offered anything on your posts yet.</p>
+  {% endif %}
 </div>
-<div class = "outgoing-request">
-    <h2>Outgoing Requests</h2>
 
+<div class="outgoing-request">
+  <h2>My Requests &amp; Offers</h2>
+  {% if outgoing %}
+  <ul>
+    {% for o in outgoing %}
+    <li>
+      You {{ 'requested' if o.post_type == 'Donate' else 'offered' }}
+      <a href="{{ url_for('post_detail', pid=o.pid) }}">{{ o.title }}</a>
+      (posted by {{ o.poster }})
+      &middot; {{ o.interest_status }}
+
+      {% if o.interest_status in ('Pending', 'Accepted') %}
+      <form method="POST" action="{{ url_for('cancel_request', pid=o.pid) }}" style="display:inline">
+        <button type="submit">{{ 'Cancel Request' if o.post_type == 'Donate' else 'Withdraw Offer' }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <p>You haven't requested or offered anything yet.</p>
+  {% endif %}
 </div>
-
 {% endblock %}

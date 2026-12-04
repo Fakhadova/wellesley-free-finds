@@ -279,7 +279,16 @@ def decline_interest(iid):
 # -----notification------
 @app.route('/notification/<username>')
 def notification(username):
-    return render_template('notification.html')
+    username = session.get('username')
+    uid = session.get('uid')
+    if not username:
+        flash('please log in first')
+        return redirect(url_for('index'))
+    with dbi.connect() as conn:
+        incoming_interest = query.get_interest_on_my_post(conn, uid)
+        outgoing_interest = query.get_my_interests(conn, uid)
+    return render_template('notification.html', username=username,
+                            incoming = incoming_interest, outgoing = outgoing_interest)
 
 
 @app.route('/profile/<username>')
