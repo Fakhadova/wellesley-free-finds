@@ -33,6 +33,17 @@ def decline_request(conn, iid):
         ''',[iid])
     conn.commit()
 
+def interest_list_bypid(conn, pid):
+    '''getting all the uid who is interested in a post with pid'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select uid, iid
+            from interests
+            where pid=%s
+            and status in ('Pending', 'Accepted')
+        ''',[pid])
+        return curs.fetchall()
+
 def get_interest_bypid(conn, pid, uid):
     '''getting post request based on pid'''
     with dbi.dict_cursor(conn) as curs:
@@ -110,6 +121,31 @@ def get_interest_on_my_post(conn, uid):
               AND p.is_deleted = 0
               AND i.status IN ('Pending', 'Accepted')
             ORDER BY p.posted_at DESC, i.iid
+        ''', [uid])
+        return curs.fetchall()
+
+def update_notification(conn, recipient_uid, actor_uid, pid, type, iid=None, cid=None,):
+    """insert new notification when an action is made"""
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+            insert into notifications
+            (recipient_uid, actor_uid, pid, iid, cid, type, is_read, created_at)
+            values (%s, %s, %s, %s, %s, %s, 0, now())
+        ''', [recipient_uid, actor_uid, pid, iid, cid, type])
+        conn.commit()
+
+def get_notification(conn, uid):
+    """get all notifications for uid, newest first"""
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select n.nid, n.pid, n.iid, n.cid, n.type, n.is_read, n.created_at,
+                   u.username as actor,
+                   p.title, p.post_type, p.status as post_status, p.is_deleted
+            from notifications n
+                join users u on n.actor_uid = u.uid
+                join posts p on n.pid = p.pid
+            where n.recipient_uid = %s
+            order by n.created_at desc
         ''', [uid])
         return curs.fetchall()
 

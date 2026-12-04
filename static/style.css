@@ -2,10 +2,10 @@
 
 HTML {
     --color-header: #002776;  /* Wellesley blue */
-    --color-focus: #9cc3ea; 
-    --color-accent: #f28c28; 
+    --color-focus: #9cc3ea;
+    --color-accent: #f28c28;
     --color-alert: #b3261e;   /* for flashed messages */
-    --color-nav-fg: white;  
+    --color-nav-fg: white;
     --color-bg: #fbf7ee;      /* cream page background */
     --font-family: 'Nunito', sans-serif;
     --font-heading: 'Fredoka', sans-serif;
@@ -85,7 +85,7 @@ nav form {
 
 nav button, nav a {
     display: block;
-    box-sizing: border-box; 
+    box-sizing: border-box;
     width: 100%;
     height: 40px;
     line-height: 36px;
@@ -718,4 +718,6 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
 }
 .reply-box .comment-form {
     margin: 0.5em 0 0;
+.recent-activity .unread {
+  font-weight: bold;
 }

@@ -62,4 +62,50 @@
     <p>You haven't requested or offered anything yet.</p>
   {% endif %}
 </div>
+
+<div class="recent-activity">
+  <h2>Recent Activity</h2>
+  {% if notifications %}
+  <ul>
+    {% for n in notifications %}
+    <li class="{{ 'unread' if not n.is_read }}">
+      {% set item = n.title %}
+
+      {% if n.type == 'NewRequest' %}
+        <strong>{{ n.actor }}</strong> requested your item {{ item }}.
+      {% elif n.type == 'NewOffer' %}
+        <strong>{{ n.actor }}</strong> offered an item for your request {{ item }}.
+      {% elif n.type == 'Accepted' %}
+        <strong>{{ n.actor }}</strong> accepted your
+        {{ 'request' if n.post_type == 'Donate' else 'offer' }} for {{ item }}.
+      {% elif n.type == 'Declined' %}
+        <strong>{{ n.actor }}</strong> declined your
+        {{ 'request' if n.post_type == 'Donate' else 'offer' }} for {{ item }}.
+      {% elif n.type == 'Withdrawn' %}
+        <strong>{{ n.actor }}</strong> withdrew their
+        {{ 'request' if n.post_type == 'Donate' else 'offer' }} for {{ item }}.
+      {% elif n.type == 'StatusChange' %}
+        {% if n.is_deleted %}
+          {{ item }} was deleted by its owner.
+        {% else %}
+          {{ item }} is now {{ n.post_status }}.
+        {% endif %}
+      {% elif n.type == 'Comment' %}
+        <strong>{{ n.actor }}</strong> commented on {{ item }}.
+      {% elif n.type == 'Reply' %}
+        <strong>{{ n.actor }}</strong> replied to your comment on {{ item }}.
+      {% endif %}
+
+      {% if not n.is_deleted %}
+        <a href="{{ url_for('post_detail', pid=n.pid) }}">View post</a>
+      {% endif %}
+      <small>&middot; {{ n.created_at.strftime('%b %d, %I:%M %p') }}</small>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <p>No activity yet.</p>
+  {% endif %}
+</div>
+
 {% endblock %}
