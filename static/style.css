@@ -706,7 +706,7 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
 }
 .comment-text {
     margin: 0;
-    white-space: pre-line;  
+    white-space: pre-line;
     overflow-wrap: anywhere; /* long words/links don't stretch the page */
 }
 .reply-box summary {
@@ -718,10 +718,10 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
 }
 .reply-box .comment-form {
     margin: 0.5em 0 0;
+}
 .recent-activity .unread {
   font-weight: bold;
 }
-
 .read{
     color: #666;
 }
