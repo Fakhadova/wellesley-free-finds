@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block main_content %}
+
+<h1> My Conversations </h1>
+
+{% for c in conversations %}
+    <div class="conversation-card">
+        <h2>{{ c.title }}</h2>
+        <p>Conversation with {{ c.other_username }}</p>
+        <p>{{c.post_type}} - {{c.post_status}}</p>
+
+        {% if c.post_status in ('Completed', 'Fulfilled')
+        or c.interest_status in ('Closed', 'Declined', 'Withdrawn') %}
+
+        <p> Archived Conversation</p>
+        {%endif%}
+
+        <a href = "{{ url_for('chat', pid=c.pid, other_uid = c.other_uid) }}">
+            Open chat
+        </a>
+    </div>
+
+    {% else %}
+    <p> You do not have any conversations yet.</p>
+
+    {% endfor %}
+{% endblock %}

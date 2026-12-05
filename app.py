@@ -500,7 +500,7 @@ def post():
         pid=query.add_post(conn, uid, post_type, title, description, #now we add the post and it will return the pid
                        categories)
         if ext:
-            save_photo(conn, pid, photo, ext) #photo is named after the pid, so it's saved after the post
+            query.(conn, pid, photo, ext) #photo is named after the pid, so it's saved after the post
     flash(f'Your {post_type.lower()} post was created!')
     return redirect(url_for('post_detail', pid=pid))
 

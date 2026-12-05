@@ -1,0 +1,41 @@
+
+{% extends "base.html" %}
+
+{% block main_content %}
+
+<a href = "{{ url_for('chats')}}"> Back to Conversations</a>
+
+<h1> {{post.title}}</h1>
+<h2> Conversation with {{ recipient_username }}</h2>
+
+<div class = "chat-messages">
+    {% for m in messages %}
+        {% if m.sender_uid == session['uid'] %}
+            <div class = "message sent">
+                <strong> You</strong>
+                <p>{{ m.message }}</p>
+                <small>{{m.sent_at}}</small>
+            </div>
+        {% else %}
+            <div class = "message received">
+                <strong> {{ recipient_username }}</strong>
+                <p>{{ m.message }}</p>
+                <small>{{m.sent_at}}</small>
+            </div>
+        {% endif %}
+
+        {%else%}
+        <p> No messages yet. Start the conversation!</p>
+    {% endfor %}
+</div>
+
+{%if can_send%}
+<form method="POST" action="{{ url_for('chat', pid=post.pid, other_uid=recipient_uid) }}">
+    <textarea name="message" placeholder="Type your message here..." required></textarea>
+    <button type="submit">Send</button>
+</form>
+{%else%}
+<p> This conversation is closed.</p>
+{%endif%}
+
+{% endblock %}
