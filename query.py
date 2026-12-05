@@ -33,6 +33,17 @@ def decline_request(conn, iid):
         ''',[iid])
     conn.commit()
 
+def interest_list_bypid(conn, pid):
+    '''getting all the uid who is interested in a post with pid'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select uid, iid
+            from interests
+            where pid=%s
+            and status in ('Pending', 'Accepted')
+        ''',[pid])
+        return curs.fetchall()
+
 def get_interest_bypid(conn, pid, uid):
     '''getting post request based on pid'''
     with dbi.dict_cursor(conn) as curs:
@@ -451,7 +462,25 @@ def fetch_user_posts(conn, uid):
             interests = curs.fetchall()
         return interests
 
+def mark_donate_available(conn, pid):
+    """Marks a donate post as Available"""
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+        update posts
+        set status = 'Available'
+        where pid = %s and post_type = 'Donate'
+        and is_deleted = 0''',
+        [pid])
+    #commit with re-open interest
 
+def open_interest(conn, pid):
+    """re-opens a post's outstanding offers."""
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+        update interests
+        set status = 'Pending'
+        where pid = %s and status in
+        ('Closed')''', [pid])
 
 # -----Comments----
 
