@@ -317,7 +317,7 @@ def change_notification_status(nid):
         if cur_status == 0:
             query.change_read_status(conn, nid, 1)
         if cur_status == 1:
-            query.change_read_status(conn, nid, 1)
+            query.change_read_status(conn, nid, 0)
 
     return redirect(url_for('notification', username=username))
 
@@ -499,8 +499,8 @@ def post():
     with dbi.connect() as conn:
         pid=query.add_post(conn, uid, post_type, title, description, #now we add the post and it will return the pid
                        categories)
-        if ext:
-            query.(conn, pid, photo, ext) #photo is named after the pid, so it's saved after the post
+        #if ext:
+            #query.(conn, pid, photo, ext) #photo is named after the pid, so it's saved after the post
     flash(f'Your {post_type.lower()} post was created!')
     return redirect(url_for('post_detail', pid=pid))
 
