@@ -719,9 +719,131 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
 .reply-box .comment-form {
     margin: 0.5em 0 0;
 }
-.recent-activity .unread {
-  font-weight: bold;
+
+/* ---- notifications page ---- */
+.notif-page {
+    max-width: 760px;
 }
-.read{
-    color: #666;
+
+/* each section is a white panel, like the filter bar */
+.notif-section {
+    background-color: white;
+    border: 1px solid #e3e3e3;
+    border-radius: 12px;
+    padding: 1em 1.2em;
+    margin-bottom: 1.25em;
 }
+.notif-section h2 {
+    margin: 0 0 0.5em;
+    font-size: 1.25em;
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+}
+
+/* small orange count badge next to section titles */
+.notif-count {
+    font-family: var(--font-family);
+    font-size: 0.6em;
+    font-weight: bold;
+    background-color: var(--color-accent);
+    color: white;
+    border-radius: 999px;
+    padding: 0.15em 0.6em;
+}
+
+.notif-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* one row per notification: text on the left, buttons on the right */
+.notif-item {
+    display: flex;
+    flex-wrap: wrap;            /* buttons drop below the text on phones */
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em 1em;
+    padding: 0.75em 0.6em;
+    border-top: 1px solid #eee;
+    border-radius: 8px;
+}
+.notif-item:first-child {
+    border-top: none;
+}
+
+.notif-text {
+    flex: 1 1 18em;
+    line-height: 1.45;
+}
+.notif-text a {
+    color: var(--color-header);
+    font-weight: 600;
+}
+.notif-text .tag {
+    margin-left: 0.3em;
+    vertical-align: middle;
+}
+
+/* the time / "posted by" line under each notification */
+.notif-meta {
+    display: block;
+    margin-top: 0.15em;
+    font-size: 0.78em;
+    color: #777;
+}
+.notif-meta a {
+    font-weight: normal;
+}
+
+.notif-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.notif-actions form {
+    margin: 0;
+}
+
+/* unread notifications get a cream highlight and an orange edge */
+.notif-item.is-unread {
+    background-color: #fff6ea;
+    box-shadow: inset 4px 0 0 var(--color-accent);
+}
+
+/* quoted comment text */
+.notif-quote {
+    display: block;
+    margin-top: 0.35em;
+    padding: 0.3em 0.7em;
+    border-left: 3px solid var(--color-focus);
+    background-color: #f7f9fc;
+    border-radius: 0 6px 6px 0;
+    color: #444;
+    font-size: 0.9em;
+    quotes: none;
+}
+
+/* "Mark read" looks like a small link, not a big button */
+.link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: var(--font-family);
+    font-size: 0.78em;
+    color: var(--color-header);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.link-btn:hover, .link-btn:focus {
+    background: none;
+    color: var(--color-accent);
+}
+
+/* status tags that didn't have colors yet */
+.tag-pending   { background-color: #e8f1fb; color: #002776; }
+.tag-declined  { background-color: #fdecea; color: #b3261e; }
+.tag-closed,
+.tag-completed,
+.tag-fulfilled { background-color: #eeeeee; color: #555; }

@@ -305,7 +305,7 @@ def notification(username):
                             incoming = incoming_interest, outgoing = outgoing_interest,
                             notifications=notifications)
 
-@app.route('/mark_read/<nid>')
+@app.route('/mark_read/<nid>', methods=['POST'])
 def change_notification_status(nid):
     username = session.get('username')
     uid = session.get('uid')
@@ -798,6 +798,7 @@ def chat(pid, other_uid):
                     flash('Message cannot be empty.')
                 else:
                     query.add_message(conn, pid, uid, other_uid, message)
+                    #query.update_notification(conn, other_uid, uid, pid, 'Message')
                     flash('Message sent.')
 
             return redirect(url_for('chat', pid=pid, other_uid=other_uid))
@@ -813,6 +814,7 @@ def chat(pid, other_uid):
                            can_send=can_send,
                            recipient_username=conversation['other_username'],
                            interest_status=conversation['interest_status'])
+
 if __name__ == '__main__':
     import sys, os
     if len(sys.argv) > 1:
