@@ -30,7 +30,7 @@
 </div>
 
 {%if can_send%}
-<form method="POST" action="{{ url_for('chat', pid=post.pid, other_uid=recipient_uid) }}">
+<form class = "chat-form" method="POST" action="{{ url_for('chat', pid=post.pid, other_uid=recipient_uid) }}">
     <textarea name="message" placeholder="Type your message here..." required></textarea>
     <button class = "btn btn-primary" type="submit">Send</button>
 </form>

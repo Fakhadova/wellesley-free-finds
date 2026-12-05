@@ -870,11 +870,6 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
     margin: 0.4em 0;
 }
 
-.conversation-card a{
-    color: var(--color-header);
-    font-weight: 600;
-}
-
 .chat-messages{
     display: flex;
     flex-direction: column;
@@ -931,6 +926,7 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
 
 .chat-form textarea{
     flex: 1;
+    min-width: 0;
     font-family: var(--font-family);
     font-size: 0.95em;
     padding: 0.7em 0.8em;
