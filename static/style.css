@@ -847,3 +847,100 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
 .tag-closed,
 .tag-completed,
 .tag-fulfilled { background-color: #eeeeee; color: #555; }
+
+/* Private Messaging */
+.conversation-card{
+    background-color: white;
+    border: 1px solid #e3e3e3;
+    border-radius: 12px;
+    padding: 1em 1.2em;
+    margin-bottom: 1em;
+}
+
+.conversation-card:hover{
+    border-color: var(--color-header);
+}
+
+.conversation-card h2{
+    margin: 0 0 0.5em;
+    color: var(--color-header);
+}
+
+.conversation-card p{
+    margin: 0.4em 0;
+}
+
+.conversation-card a{
+    color: var(--color-header);
+    font-weight: 600;
+}
+
+.chat-messages{
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    padding: 1em;
+    background-color: white;
+    border: 1px solid #e3e3e3;
+    border-radius: 12px;
+    margin-bottom: 1em;
+}
+
+.message{
+    max-width: 70%;
+    padding: 0.75em 1em;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.message.sent{
+    align-self: flex-end;
+    background-color: var(--color-header);
+    color: white;
+}
+
+.message.received{
+    align-self: flex-start;
+    background-color: #e8f1fb;
+    color: var(--color-header);
+}
+
+.message p{
+    margin: 0.3em 0;
+    white-space: pre-wrap;
+}
+
+.message small {
+    font-size: 0.75em;
+}
+
+.message.sent small{
+    color: var(--color-focus);
+}
+
+.message.received small{
+    color: #666;
+}
+
+/* Message form */
+.chat-form{
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75em;
+}
+
+.chat-form textarea{
+    flex: 1;
+    font-family: var(--font-family);
+    font-size: 0.95em;
+    padding: 0.7em 0.8em;
+    border: 2px solid #e3e3e3;
+    border-radius: 10px;
+    resize: vertical;
+    background-color: white;
+}
+
+.chat-form textarea:focus{
+    outline: none;
+    border-color: var(--color-header);
+}

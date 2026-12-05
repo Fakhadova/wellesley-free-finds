@@ -16,7 +16,8 @@
         <p> Archived Conversation</p>
         {%endif%}
 
-        <a href = "{{ url_for('chat', pid=c.pid, other_uid = c.other_uid) }}">
+        <a class = "btn btn-primary"
+        href = "{{ url_for('chat', pid=c.pid, other_uid = c.other_uid) }}">
             Open chat
         </a>
     </div>
