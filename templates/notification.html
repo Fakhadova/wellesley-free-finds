@@ -12,8 +12,8 @@
     {% if unread %}<span class="notif-count">{{ unread }} new</span>{% endif %}
   </h2>
   {% if notifications %}
+  {% for n in notifications %}
   <ul class="notif-list">
-    {% for n in notifications %}
     <li class="notif-item {{ 'is-unread' if not n.is_read }}">
       <div class="notif-text">
         {% set item = n.title %}
@@ -60,8 +60,8 @@
         </form>
       </div>
     </li>
-    {% endfor %}
   </ul>
+  {% endfor %}
   {% else %}
     <p class="empty">No activity yet.</p>
   {% endif %}
@@ -73,8 +73,8 @@
     {% if incoming %}<span class="notif-count">{{ incoming | length }}</span>{% endif %}
   </h2>
   {% if incoming %}
+  {% for i in incoming %}
   <ul class="notif-list">
-    {% for i in incoming %}
     <li class="notif-item">
       <div class="notif-text">
         <strong>{{ i.requester }}</strong>
@@ -99,8 +99,8 @@
         {% endif %}
       </div>
     </li>
-    {% endfor %}
   </ul>
+  {% endfor %}
   {% else %}
     <p class="empty">No one has requested or offered anything on your posts yet.</p>
   {% endif %}
@@ -110,8 +110,8 @@
 <section class="notif-section">
   <h2>My Requests &amp; Offers</h2>
   {% if outgoing %}
+  {% for o in outgoing %}
   <ul class="notif-list">
-    {% for o in outgoing %}
     <li class="notif-item">
       <div class="notif-text">
         You {{ 'requested' if o.post_type == 'Donate' else 'offered' }}
@@ -130,8 +130,8 @@
       </div>
       {% endif %}
     </li>
-    {% endfor %}
   </ul>
+  {% endfor %}
   {% else %}
     <p class="empty">You haven't requested or offered anything yet.</p>
   {% endif %}

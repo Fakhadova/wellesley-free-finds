@@ -127,7 +127,7 @@ def get_interest_on_my_post(conn, uid):
                    u.uid AS requester_id,
                    p.pid, p.title, p.post_type,
                    p.category, p.posted_at,
-                   p.status   AS post_status
+                   p.status   AS post_status,
                    f.filename AS photo_filename
             FROM interests i
                 JOIN posts p ON i.pid = p.pid
@@ -581,6 +581,7 @@ def get_notification_status_bynid(conn, nid):
             where nid=%s
         ''', [nid])
     return curs.fetchone()
+
 
 def get_active_posts(conn, uid): 
     '''Retreives the active posts of a user'''

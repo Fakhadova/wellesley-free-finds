@@ -313,6 +313,7 @@ def decline_interest(iid):
 # -----notification------
 @app.route('/notification/<username>')
 def notification(username):
+    ''' Displays the user's notifications, including incoming and outgoing interests.'''
     uid = session.get('uid')
     if not username:
         flash('please log in first')
@@ -326,10 +327,11 @@ def notification(username):
         notifications = query.get_notification(conn, uid)
     return render_template('notification.html', username=username,
                             incoming = incoming_interest, outgoing = outgoing_interest,
-                            notifications=notifications)
+                            notifications=notifications, page_title='Notification page')
 
 @app.route('/mark_read/<nid>', methods=['POST'])
 def change_notification_status(nid):
+    '''Toggles the read/unread status of a notification. If the notification is currently unread, it will be marked as read, and vice versa.'''
     username = session.get('username')
     uid = session.get('uid')
     if not username:
@@ -436,7 +438,7 @@ def add_comment(pid):
 
         cid = query.add_comment(conn, pid, uid, comment, parent_cid)
 
-        #the notification update
+        # notify the right people about the new comment or reply
         if parent_cid is None:
             # tell the post owner
             if post['uid'] != uid:
@@ -507,8 +509,8 @@ def post():
     with dbi.connect() as conn:
         pid=query.add_post(conn, uid, post_type, title, description, #now we add the post and it will return the pid
                        categories)
-        #if ext:
-            #query.(conn, pid, photo, ext) #photo is named after the pid, so it's saved after the post
+        if ext:
+            query.(conn, pid, photo, ext) #photo is named after the pid, so it's saved after the post
     flash(f'Your {post_type.lower()} post was created!')
     return redirect(url_for('post_detail', pid=pid))
 
@@ -603,7 +605,7 @@ def edit_post(pid):
 
         #replace the photo only if new one is uploaded
         if ext:
-            query.save_photo(conn, pid, photo, ext)
+            save_photo(conn, pid, photo, ext)
     flash('Your post has been updated.')
     return redirect(url_for('post_detail', pid = pid))
 
@@ -635,6 +637,7 @@ def fulfill_post(pid):
             flash('This post is already closed')
             return redirect(url_for('post_detail', pid = pid))
         else:
+            # Update notifications for all users interested in this post
             interest_list = query.interest_list_bypid(conn, pid)
             for row in interest_list:
                 query.update_notification(conn, row['uid'], uid, pid,
@@ -745,6 +748,7 @@ def unsave_post(pid):
     flash('Post removed from saved items.')
     return redirect(url_for('post_detail', pid=pid))
 
+
 # ----- Private messaging code -------
 
 @app.route('/chats/')
@@ -764,10 +768,10 @@ def chats():
                            conversations=conversations)
 
 
-# Individual conversations
+
 @app.route('/chat/<int:pid>/<int:other_uid>/', methods=['GET', 'POST'])
 def chat(pid, other_uid):
-    """Handles the chat functionality for a specific post and user."""
+    """Handles the chat functionality for a specific post and user. In this page, users can view the conversation and send messages if allowed."""
     uid = session.get('uid')
 
     if not uid:
