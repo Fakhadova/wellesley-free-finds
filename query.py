@@ -583,15 +583,19 @@ def get_notification_status_bynid(conn, nid):
     return curs.fetchone()
 
 
-def get_active_posts(conn, uid): 
-    '''Retreives the active posts of a user'''
+def get_active_posts(conn, uid):
+    '''Retrieves the active posts of a user'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
-            select p.*, u.username, f.filename as photo_filename
+            select p.pid, p.uid, p.post_type, p.title,
+                   p.description, p.category, p.status,
+                   p.posted_at, u.username,
+                   f.filename as photo_filename
             from posts p
             join users u on p.uid = u.uid
             left join picfile f on p.pid = f.pid
-            where p.uid = %s and p.is_deleted = 0 and p.status not in ('Completed', 'Fulfilled')
+            where p.uid = %s and p.is_deleted = 0
+            and p.status not in ('Completed', 'Fulfilled')
             order by p.posted_at desc
         ''', [uid])
         return curs.fetchall()
