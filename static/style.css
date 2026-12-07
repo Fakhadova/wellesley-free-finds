@@ -554,6 +554,12 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
     color: var(--color-header);
 }
 
+/* profile page */
+.profile-page {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
 /* Profile post cards */
 .profile-post-link {
     display: flex;
@@ -723,6 +729,7 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
 /* ---- notifications page ---- */
 .notif-page {
     max-width: 760px;
+    margin: 0 auto;   /* centers the page */
 }
 
 /* each section is a white panel, like the filter bar */
@@ -940,9 +947,14 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
     outline: none;
     border-color: var(--color-header);
 }
-/* ---- post detail page ---- */
+/*post detail pag */
 .post-detail {
     max-width: 900px;
+    margin: 0 auto;
+}
+
+.post-detail .comments {
+    max-width: none;
 }
 .back-link a {
     color: var(--color-header);
