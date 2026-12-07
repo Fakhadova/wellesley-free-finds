@@ -354,33 +354,18 @@ def profile(username):
 
     # Fetch the user's donate and request posts from the database
     with dbi.connect() as conn:
-        with dbi.dict_cursor(conn) as curs:
-            curs.execute('''SELECT p.pid, p.uid, p.post_type, p.title,
-            p.description, p.category, p.status, p.posted_at,
-            u.username, f.filename AS photo_filename
-            FROM posts p
-            JOIN users u ON p.uid = u.uid
-            LEFT JOIN picfile f ON p.pid = f.pid
-            WHERE p.uid = %s
-            AND p.is_deleted = 0
-            AND p.status NOT IN ('Completed', 'Fulfilled')
-            ORDER BY p.posted_at DESC''', [uid])
-            active_posts = curs.fetchall()
-
-            curs.execute('''SELECT * from posts where uid = %s and is_deleted = 0
-            and status in ('Completed', 'Fulfilled')
-            order by posted_at desc''', [uid])
-            archived_posts = curs.fetchall()
-            curs.execute('''SELECT posts.* from posts join saved_posts
-            on posts.pid = saved_posts.pid where saved_posts.uid = %s
-            and posts.is_deleted = 0 order by saved_posts.sid desc''', [uid])
-            saved_posts = curs.fetchall()
-            interests = query.get_interest_on_my_post(conn, uid)
-            my_interests = query.get_my_interests(conn, uid)
-    return render_template('profile.html', page_title = f"{username}'s Profile", active_posts = active_posts,
-                           archived_posts = archived_posts, saved_posts = saved_posts, interests = interests,
-                           my_interests = my_interests)
-
+        active_posts = query.get_active_posts(conn, uid)
+        archived_posts = query.get_archived_posts(conn, uid)
+        saved_posts = query.get_saved_posts(conn, uid)
+        interests = query.get_interest_on_my_post(conn, uid)
+        my_interests = query.get_my_interests(conn, uid)
+    
+    return render_template('profile.html', page_title=f"{username}'s Profile",
+                           active_posts=active_posts,
+                           archived_posts=archived_posts,
+                           saved_posts=saved_posts,
+                           interests=interests,
+                           my_interests=my_interests)
 
 # Donate Listings & Request Posts Code
 ALLOWED_PHOTO_EXTENSIONS = {'jpg', 'jpeg', 'png', 'gif', 'webp'}

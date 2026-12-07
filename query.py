@@ -126,10 +126,13 @@ def get_interest_on_my_post(conn, uid):
                    u.username AS requester,
                    u.uid AS requester_id,
                    p.pid, p.title, p.post_type,
+                   p.category, p.posted_at,
                    p.status   AS post_status
+                   f.filename AS photo_filename
             FROM interests i
                 JOIN posts p ON i.pid = p.pid
                 JOIN users u ON i.uid = u.uid
+                LEFT JOIN picfile f ON f.pid = p.pid
             WHERE p.uid = %s
               AND p.is_deleted = 0
               AND i.status IN ('Pending', 'Accepted')
@@ -578,3 +581,42 @@ def get_notification_status_bynid(conn, nid):
             where nid=%s
         ''', [nid])
     return curs.fetchone()
+
+def get_active_posts(conn, uid): 
+    '''Retreives the active posts of a user'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select p.*, u.username, f.filename as photo_filename
+            from posts p
+            join users u on p.uid = u.uid
+            left join picfile f on p.pid = f.pid
+            where p.uid = %s and p.is_deleted = 0 and p.status not in ('Completed', 'Fulfilled')
+            order by p.posted_at desc
+        ''', [uid])
+        return curs.fetchall()
+
+def get_archived_posts(conn, uid):
+    '''REtrieves the user's archived posts.'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select p.*, u.username, f.filename as photo_filename
+            from posts p
+            join users u on p.uid = u.uid
+            left join picfile f on p.pid = f.pid
+            where p.uid = %s and p.is_deleted = 0 and p.status in ('Completed', 'Fulfilled')
+            order by p.posted_at desc
+        ''', [uid])
+        return curs.fetchall()
+
+def get_saved_posts(conn, uid):
+    '''Retrieves the user's saved posts.'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            select p.*, u.username, f.filename as photo_filename
+            from posts p
+            join saved_posts s on p.pid = s.pid
+            join users u on p.uid = u.uid
+            left join picfile f on p.pid = f.pid
+            where s.uid = %s and p.is_deleted = 0
+            order by p.posted_at desc''', [uid])
+        return curs.fetchall()

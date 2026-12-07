@@ -112,33 +112,64 @@
 <!-- Archieved Posts: Completed, Fulfilled-->
 <div class="profile-section">
     <h2>Archived Posts</h2>
-    <ul>
+    <ul class="card-grid">
         {% for post in archived_posts %}
-            <li>
-                <a href="{{ url_for('post_detail', pid=post.pid) }}">
-                    {{post.title}}
-                    </a>
-                    - {{post.status}}
-            </li>
+        <li class="card profile-post-card">
+            <a class ="profile-post-link" href="{{ url_for('post_detail', pid=post.pid) }}">
+                <div class="card-photo">
+                    {% if post.photo_filename %}
+                        <img src="{{ url_for('uploaded_photo', filename=post.photo_filename) }}"
+                                 alt="Photo of {{ post.title }}">
+                        {% else %}
+                            <span class="no-photo">No photo</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="card-body">
+                        <div class="tags">
+                            <span class="tag tag-{{ post.post_type | lower }}">
+                                {{ post.post_type }}
+                            </span>
+
+                            <span class="tag tag-{{ post.status | lower }}">
+                                {{ post.status }}
+                            </span>
+                        </div>
+
+                        <h3>{{ post.title }}</h3>
+
+                        <p class="card-cats">
+                            {{ post.category | category_labels | join(' · ') }}
+                        </p>
+
+                        <p class="card-meta">
+                            {{ post.username }} · {{ post.posted_at.strftime('%b %d') }}
+                        </p>
+                    </div>
+                </a>
+        </li>
         {% else %}
             <li>You have no archived posts.</li>
         {% endfor %}
     </ul>
 </div>
+
+
+
 <!-- Requested Items and Offers Made -->
-<div class="my_interest_list">
+<div class="profile-section">
   <h2>Requested Items and Offers Made</h2>
   {% if my_interests %}
   <ul class="card-grid">
     {% for i in my_interests %}
-    <li>
-      <a class="card" href="{{ url_for('post_detail', pid=i.pid) }}">
+    <li class="card profile-post-card">
+        <a class ="profile-post-link" href = "{{url_for('post_detail', pid = i.pid)}}">
         <div class="card-photo">
           {% if i.photo_filename %}
             <img src="{{ url_for('uploaded_photo', filename=i.photo_filename) }}"
-                 alt="Photo of {{ i.title }}" loading="lazy">
+                 alt="Photo of {{ i.title }}">
           {% else %}
-            <span class="no-photo">No photo :C </span>
+            <span class="no-photo">No photo</span>
           {% endif %}
         </div>
         <div class="card-body">
@@ -149,18 +180,25 @@
             </span>
           </div>
           <h3>{{ i.title }}</h3>
-          <p class="card-cats">{{ i.category | category_labels | join(' · ') }}</p>
-          <p class="card-meta">Posted by {{ i.poster }} &middot; {{ i.posted_at.strftime('%b %d') }}</p>
+          <p class="card-cats">
+            {{ i.category | category_labels | join(' · ') }}
+        </p>
+        
+        <p class="card-meta">
+            Posted by {{ i.poster }} · {{ i.posted_at.strftime('%b %d') }}
+        </p>
         </div>
       </a>
       {% if i.interest_status in ('Pending', 'Accepted') %}
-            <form class="card-actions" method="POST"
+            <div class="post-actions">
+                <form method="POST"
                     action="{{ url_for('cancel_request', pid=i.pid) }}">
                 <button type="submit" class="btn btn-danger">
                     {{ 'Cancel Request' if i.post_type == 'Donate' else 'Withdraw Offer' }}
                 </button>
             </form>
-        {%endif%}
+        </div>
+    {%endif%}
 
 
     </li>
@@ -172,51 +210,114 @@
 </div>
 
 <!-- Interests in Posts -->
- <div class="interest-list">
+<div class = "profile-section">
     <h2> Interests in My Posts</h2>
-    <ul>
-        {% for interest in interests %}
-            <li>
-                <a href="{{ url_for('post_detail', pid=interest.pid) }}">
-                    {{interest.title}}
-                </a>
-                - {{interest.requester}}
-                {{ 'requested' if interest.post_type == 'Donate' else 'offered' }}
-                - {{interest.interest_status}}
+    <ul class = "card-grid">
+        {% for i in interests %}
+            <li class = "card profile-post-card">
+                <a class = "profile-post-link"
+                   href = "{{url_for('post_detail', pid = i.pid)}}">
+                    <div class = "card-photo">
+                        {% if i.photo_filename %}
+                            <img src = "{{url_for('uploaded_photo', filename=i.photo_filename)}}"
+                                 alt = "Photo of {{i.title}}">
+                        {% else %}
+                            <span class = "no-photo">No photo</span>
+                        {% endif %}
+                    </div>
 
-                {% if interest.interest_status == 'Pending' %}
-                <form method="post" style="display:inline"
-                    action = "{{url_for('accept_interest', iid = interest.iid)}}">
+                    <div class = "card-body">
+                        <div class = "tags">
+                            <span class = "tag tag-{{i.post_type | lower}}">
+                                {{i.post_type}}
+                            </span>
+
+                            <span class = "tag tag-{{i.interest_status | lower}}">
+                                {{'Request' if i.post_type == 'Donate' else 'Offer'}}: {{i.interest_status}}
+                            </span>
+                        </div>
+
+                        <h3>{{i.title}}</h3>
+                        <p class="card-cats">
+                            {{ i.category | category_labels | join(' · ') }}
+                        </p>
+                        
+                        <p class="card-meta">
+                            Posted by {{ session['username'] }} · {{ i.posted_at.strftime('%b %d') }}
+                        </p>
+                        
+                        <p class="card-meta">
+                            <strong>{{ i.requester }}</strong>
+                            {{ 'requested this item' if i.post_type == 'Donate' else 'made an offer' }}
+                        </p>
+                    </div>
+                </a>
+                
+                {% if i.interest_status == 'Pending' %}
+                <div class="post-actions">
+                    <form method="POST"
+                    action="{{ url_for('accept_interest', iid=i.iid) }}">
                     <button type="submit" class="btn btn-primary">Accept</button>
                 </form>
-
-                <form method="post" style="display:inline"
-                action = "{{url_for('decline_interest', iid = interest.iid)}}">
+                
+                <form method="POST"
+                action="{{ url_for('decline_interest', iid=i.iid) }}">
                 <button type="submit" class="btn btn-danger">Decline</button>
-                </form>
-                {% endif %}
-            </li>
-                {% else %}
-                    <li>No one has shown interest in your posts yet.</li>
+            </form>
+        </div>
+        
+        {% endif %}
+         </li>
+        {% else %}
+            <li>No one has shown interest in your posts yet.</li>
         {% endfor %}
     </ul>
 </div>
+
 <!-- Saved Posts -->
 <div class = "profile-section">
     <h2>Saved Posts</h2>
-    <ul>
+    <ul class = "card-grid">
         {% for post in saved_posts %}
-            <li>
-                <a href = "{{url_for('post_detail', pid = post.pid)}}">
-                    {{post.title}}
+            <li class = "card profile-post-card">
+                <a class = "profile-post-link"
+                   href = "{{url_for('post_detail', pid = post.pid)}}">
+                    <div class = "card-photo">
+                        {% if post.photo_filename %}
+                            <img src = "{{url_for('uploaded_photo', filename=post.photo_filename)}}"
+                                 alt = "Photo of {{post.title}}">
+                        {% else %}
+                            <span class = "no-photo">No photo</span>
+                        {% endif %}
+                    </div>
+
+                    <div class = "card-body">
+                        <div class = "tags">
+                            <span class = "tag tag-{{post.post_type | lower}}">
+                                {{post.post_type}}
+                            </span>
+
+                            <span class = "tag tag-{{post.status | lower}}">
+                                {{post.status}}
+                            </span>
+                        </div>
+
+                        <h3>{{post.title}}</h3>
+
+                        <p class = "card-cats">
+                            {{post.category | category_labels | join(' · ')}}
+                        </p>
+
+                        <p class = "card-meta">
+                            Posted by {{post.username}} &middot; {{post.posted_at.strftime('%b %d')}}
+                        </p>
+                    </div>
                 </a>
-                - {{post.status}}
             </li>
         {% else %}
             <li>You have no saved posts.</li>
         {% endfor %}
     </ul>
 </div>
-
 </div>
 {% endblock %}
