@@ -25,7 +25,7 @@ app.config['MAX_CONTENT_LENGTH']=5 * 1024 * 1024
 CATEGORIES = query.CATEGORIES
 ACTIVE_STATUSES = query.ACTIVE_STATUSES
 
-# Our Thread safety analysis 
+# Our Thread safety analysis
 # Globals: CATEGORIES, ACTIVE_STATUSES, ALLOWED_PHOTO_EXTENSIONS and
 #   PHOTO_MIMETYPES are only read, never changed after startup and
 #   app.secret_key is set once before any request. So no locks are needed!
@@ -313,10 +313,12 @@ def decline_interest(iid):
 # -----notification------
 @app.route('/notification/<username>')
 def notification(username):
-    username = session.get('username')
     uid = session.get('uid')
     if not username:
         flash('please log in first')
+        return redirect(url_for('index'))
+    if 'username' not in session or session['username'] != username:
+        flash('You are not authorized to view this profile.')
         return redirect(url_for('index'))
     with dbi.connect() as conn:
         incoming_interest = query.get_interest_on_my_post(conn, uid)
