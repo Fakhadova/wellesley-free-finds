@@ -451,7 +451,7 @@ def add_comment(pid):
 
         cid = query.add_comment(conn, pid, uid, comment, parent_cid)
 
-        #the notification update
+        # notify the right people about the new comment or reply
         if parent_cid is None:
             # tell the post owner
             if post['uid'] != uid:
@@ -650,6 +650,7 @@ def fulfill_post(pid):
             flash('This post is already closed')
             return redirect(url_for('post_detail', pid = pid))
         else:
+            # Update notifications for all users interested in this post
             interest_list = query.interest_list_bypid(conn, pid)
             for row in interest_list:
                 query.update_notification(conn, row['uid'], uid, pid,
@@ -760,6 +761,7 @@ def unsave_post(pid):
     flash('Post removed from saved items.')
     return redirect(url_for('post_detail', pid=pid))
 
+
 # ----- Private messaging code -------
 
 @app.route('/chats/')
@@ -779,10 +781,10 @@ def chats():
                            conversations=conversations)
 
 
-# Individual conversations
+
 @app.route('/chat/<int:pid>/<int:other_uid>/', methods=['GET', 'POST'])
 def chat(pid, other_uid):
-    """Handles the chat functionality for a specific post and user."""
+    """Handles the chat functionality for a specific post and user. In this page, users can view the conversation and send messages if allowed."""
     uid = session.get('uid')
 
     if not uid:
