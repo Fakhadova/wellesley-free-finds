@@ -72,7 +72,7 @@
 
             {% if post.status == 'Open' %}
             <div class="post-actions">
-            
+
                 <form method="POST"
                       action="{{ url_for('fulfill_post', pid=post.pid) }}">
                     <button type="submit" class="btn btn-primary">Mark Fulfilled</button>
@@ -265,13 +265,12 @@
                 <button type="submit" class="btn btn-danger">Decline</button>
             </form>
         </div>
-        
-        {% endif %}
-         </li>
-        {% else %}
-            <li>No one has shown interest in your posts yet.</li>
-        {% endfor %}
-    </ul>
+    {% endif %}
+</li>
+{% else %}
+    <li>No one has shown interest in your posts yet.</li>
+{%endfor%}
+</ul>
 </div>
 
 <!-- Saved Posts -->
