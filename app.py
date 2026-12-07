@@ -326,7 +326,7 @@ def notification(username):
         notifications = query.get_notification(conn, uid)
     return render_template('notification.html', username=username,
                             incoming = incoming_interest, outgoing = outgoing_interest,
-                            notifications=notifications)
+                            notifications=notifications, page_title='Notification page')
 
 @app.route('/mark_read/<nid>', methods=['POST'])
 def change_notification_status(nid):
