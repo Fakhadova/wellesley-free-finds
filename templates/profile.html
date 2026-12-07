@@ -72,7 +72,7 @@
 
             {% if post.status == 'Open' %}
             <div class="post-actions">
-            
+
                 <form method="POST"
                       action="{{ url_for('fulfill_post', pid=post.pid) }}">
                     <button type="submit" class="btn btn-primary">Mark Fulfilled</button>
@@ -194,6 +194,9 @@
                 action = "{{url_for('decline_interest', iid = interest.iid)}}">
                 <button type="submit" class="btn btn-danger">Decline</button>
                 </form>
+                {% endif %}
+                {% if interest.post_type == 'Donate' or interest.interest_status == 'Accepted' %}
+                <a class="btn" href="{{ url_for('chat', pid=interest.pid, other_uid=interest.requester_id) }}">Message</a>
                 {% endif %}
             </li>
                 {% else %}
