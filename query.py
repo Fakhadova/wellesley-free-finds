@@ -578,3 +578,4 @@ def get_notification_status_bynid(conn, nid):
             where nid=%s
         ''', [nid])
     return curs.fetchone()
+
