@@ -313,6 +313,7 @@ def decline_interest(iid):
 # -----notification------
 @app.route('/notification/<username>')
 def notification(username):
+    ''' Displays the user's notifications, including incoming and outgoing interests.'''
     uid = session.get('uid')
     if not username:
         flash('please log in first')
@@ -330,6 +331,7 @@ def notification(username):
 
 @app.route('/mark_read/<nid>', methods=['POST'])
 def change_notification_status(nid):
+    '''Toggles the read/unread status of a notification. If the notification is currently unread, it will be marked as read, and vice versa.'''
     username = session.get('username')
     uid = session.get('uid')
     if not username:
