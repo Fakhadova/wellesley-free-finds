@@ -25,6 +25,28 @@ app.config['MAX_CONTENT_LENGTH']=5 * 1024 * 1024
 CATEGORIES = query.CATEGORIES
 ACTIVE_STATUSES = query.ACTIVE_STATUSES
 
+# Our Thread safety analysis 
+# Globals: CATEGORIES, ACTIVE_STATUSES, ALLOWED_PHOTO_EXTENSIONS and
+#   PHOTO_MIMETYPES are only read, never changed after startup and
+#   app.secret_key is set once before any request. So no locks are needed!
+# Connections: every request opens its own connection with
+#   "with dbi.connect() as conn" so requests never share one and
+#  connection specific values like lastrowid are correct.
+# Races and their handling:
+#   -register:the UNIQUE username key rejects a duplicate + we catch
+#     the IntegrityError instead of checking first.
+#   -make_request:two clicks at once can't make two rows because of
+#     UNIQUE(pid, uid) on interests plus ON DUPLICATE KEY UPDATE.
+#   -save_post:INSERT IGNORE with UNIQUE(uid, pid) on saved_posts.
+#   -accept_interest:two owners' tabs (or an accept and a cancel) at the
+#     same moment could both pass the "still Available/Pending" check.
+#     claim_post and accept_request do the check inside the UPDATE
+#     (WHERE status=...), which mysql runs atomically and we roll back
+#     if either one finds the row already changed. So only one request
+#     per donate post can be Accepted.
+#   -comments, messages, notifications only insert new rows, so
+#     there is nothing to race on.
+
 @app.route('/')
 def index():
     '''Displays the login page or redirects logged-in users to Home'''
@@ -91,10 +113,8 @@ def login():
                 flash('login incorrect. Try again or register')
                 return redirect( url_for('index'))
             stored = row['password_hash']
-            print('ATTEMPT LOGIN', username)
             okay, new_hash = verify_password(passwd, stored)
             if okay:
-                print('they match!')
                 flash('successfully logged in as '+username)
                 session['username'] = username
                 session['uid'] = row['uid']
@@ -178,12 +198,9 @@ def make_request(pid):
             else:
                 query.add_request(conn, sid, pid, 'Pending')
                 request_id = query.get_interest_bypid(conn, pid, sid)['iid']
-                if post['post_type'] == 'Request':
-                    query.update_notification(conn, recipient_uid=post['uid'],
-                                            actor_uid=sid, pid=post['pid'], iid=request_id, type='NewRequest')
-                else:
-                    query.update_notification(conn, recipient_uid=post['uid'],
-                                            actor_uid=sid, pid=post['pid'], iid=request_id, type='NewOffer')
+                notif_type = 'NewRequest' if post['post_type'] == 'Donate' else 'NewOffer'
+                query.update_notification(conn, recipient_uid=post['uid'], actor_uid=sid,
+                                          pid=post['pid'], iid=request_id, type=notif_type)
                 flash('Request or offer sent.')
         return redirect(url_for('post_detail', pid=pid))
 
@@ -214,9 +231,7 @@ def cancel_request(pid):
             flash("You cannot cancel someone else's request")
             return redirect(url_for('post_detail', pid=pid))
         #withdraw interest
-        print('CANCEL DEBUG:', interest['status'], post['status'], post['post_type'])
         if interest['status'] == 'Accepted' and post['status'] == 'Claimed':
-            print('it is working')
             query.change_post_status(conn, pid, 'Available')
         query.withdraw_interest(conn, interest['iid'])
         query.update_notification(conn, recipient_uid=post['uid'],
@@ -250,11 +265,17 @@ def accept_interest(iid):
             flash('This item is already filled')
             return redirect(url_for('profile', username=username))
         else:
-            query.accept_request(conn, iid)
             #only donate posts become claimed;request posts stay open
             #until the requester marks them fulfilled
-            if post['post_type']== 'Donate':
-                query.change_post_status(conn, interest['pid'], 'Claimed')
+            #claim_post and accept_request each check-and-change in one
+            #UPDATE, so if another accept or a cancel happened at the same
+            #moment one of them returns False and we undo everything
+            claimed = (post['post_type'] != 'Donate'
+                       or query.claim_post(conn, interest['pid']))
+            if not (claimed and query.accept_request(conn, iid)):
+                conn.rollback()
+                flash('This request can no longer be accepted.')
+                return redirect(url_for('profile', username=username))
             flash('Accepted the interest')
             query.update_notification(conn, recipient_uid=interest['uid'],
                                     actor_uid=uid, pid=post['pid'],iid=iid, type='Accepted')
@@ -514,9 +535,14 @@ def post_detail(pid):
         if p is None:
             flash("That post doesn't exist.")
             return redirect(url_for('index'))
+        #archived posts (Completed/Fulfilled) are only visible to their owner
+        if p['status'] in ('Completed', 'Fulfilled') and p['uid'] != uid:
+            flash('That post is no longer available.')
+            return redirect(url_for('index'))
         interest = query.get_interest_bypid(conn, pid, uid) if uid else None
         is_saved = query.is_saved_post(conn, uid, pid) if uid else False
-        comments = query.get_comments(conn, pid) if uid else None
+        #everyone can read comments; only logged-in users can write them
+        comments = query.get_comments(conn, pid)
     return render_template('post_detail.html', page_title=p['title'],
                            post=p, uid=uid, interest=interest, is_saved = is_saved, comments=comments)
 

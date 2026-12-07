@@ -940,3 +940,76 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
     outline: none;
     border-color: var(--color-header);
 }
+/* ---- post detail page ---- */
+.post-detail {
+    max-width: 900px;
+}
+.back-link a {
+    color: var(--color-header);
+    font-weight: bold;
+}
+
+/* one white card; photo and info side by side when there's a photo */
+.detail-card {
+    display: grid;
+    gap: 1.5em;
+    background-color: white;
+    border: 1px solid #e3e3e3;
+    border-radius: 16px;
+    padding: 1.25em;
+}
+.detail-card.with-photo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.detail-photo img {
+    display: block;
+    width: 100%;
+    max-height: 420px;
+    object-fit: contain;
+    border-radius: 12px;
+    background-color: #f0f0f0;
+}
+
+.detail-info h1 {
+    margin: 0.3em 0 0.1em;
+    overflow-wrap: anywhere;
+}
+.detail-info .tag {
+    font-size: 0.8em;
+}
+.detail-meta {
+    margin: 0 0 1em;
+    font-size: 0.85em;
+    color: #666;
+}
+.detail-desc {
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* buttons in a row; status messages take a full line */
+.detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: 1.2em;
+    padding-top: 1em;
+    border-top: 1px solid #eee;
+}
+.detail-actions p {
+    flex-basis: 100%;
+    margin: 0;
+}
+.detail-actions form {
+    margin: 0;
+}
+.detail-actions .btn {
+    font-size: 0.95rem;
+    padding: 0.5em 1em;
+}
+
+@media (max-width: 640px) {
+    .detail-card.with-photo { grid-template-columns: 1fr; }
+}

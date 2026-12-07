@@ -15,13 +15,26 @@ def add_request(conn, sid, pid, status):
         return
 
 def accept_request(conn, iid):
-    '''change the status of interest at iid to Accepted'''
+    '''change the status of interest at iid to Accepted, but only if it is
+    still Pending. returns true if it was accepted.'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
             update interests
             set status='Accepted'
-            where iid=%s
+            where iid=%s and status='Pending'
         ''',[iid])
+        return curs.rowcount == 1
+
+def claim_post(conn, pid):
+    '''changes a donate post from Available to Claimed. returns True if this
+    call claimed it, or false if it was no longer Available'''
+    with dbi.dict_cursor(conn) as curs:
+        curs.execute('''
+            update posts
+            set status='Claimed'
+            where pid=%s and status='Available'
+        ''', [pid])
+        return curs.rowcount == 1
 
 def decline_request(conn, iid):
     '''change the status of interest at iid to Declined'''
@@ -178,60 +191,44 @@ def get_photo(conn, filename):
 ACTIVE_STATUSES = ('Available', 'Claimed', 'Open')
 
 
-def search_posts(conn, keyword, post_type, sort):
-    '''gets the home posts from the db matching the search keyword
-    and post type.'''
-    search= '%' + keyword + '%'
-    curs= dbi.dict_cursor(conn)
-    order= 'ASC' if sort== 'oldest' else 'DESC' # adding this to make the code more readable and efficient
-    curs.execute(f'''
-            select p.pid, p.uid, u.username, p.post_type, p.title,
-                            p.description, p.category, f.filename as photo_filename,
-                            p.status, p.posted_at
-            from posts p join users u using (uid)
-                                        left join picfile f using (pid)
-            where p.is_deleted = 0
-                and p.status not in ('Completed', 'Fulfilled')
-                and p.title like %s
-                and (%s = '' or p.post_type = %s)
-                order by p.posted_at {order}
-     ''', [search, post_type, post_type])
-    return curs.fetchall()
-
-
-def filter_by_categories(posts, categories):
-    '''keeps only posts that have at least one of the categories
-    if no categories were chosen then all posts are kept'''
-    if not categories:
-        return posts
-    kept= []
-    for post in posts:
-        post_categories= post['category'].split(',')
-        for category in categories:
-            if category in post_categories:
-                kept.append(post)
-                break   #already kept this post, no need to check the rest
-    return kept
-
-
-def filter_by_statuses(posts, statuses):
-    '''keeps only posts whose status was chosen.
-    if no statuses were chosen then all posts are kept'''
-    if not statuses:
-        return posts
-    kept= []
-    for post in posts:
-        if post['status'] in statuses:
-            kept.append(post)
-    return kept
-
 def get_all_active_posts(conn, keyword='', post_type='', categories=[],
                          statuses=[], sort='newest'):
-    '''returns the posts shown on home after search, filter and sort'''
-    posts = search_posts(conn, keyword, post_type, sort)
-    posts = filter_by_categories(posts, categories)
-    posts = filter_by_statuses(posts, statuses)
-    return posts
+    '''returns the posts shown on home after search, filter and sort.
+    keyword matches the title or description; a post matches the category
+    filter if it has at least one chosen category; no categories/statuses
+    chosen means no filtering on them. everything is done in one query.'''
+    #only allow real values, so the placeholders below stay sensible
+    categories= [c for c in categories if c in CATEGORIES]
+    statuses= [st for st in statuses if st in ACTIVE_STATUSES]
+
+    where= ["p.is_deleted = 0",
+             "p.status not in ('Completed', 'Fulfilled')"]
+    params= []
+    if keyword:
+        where.append("(p.title like %s or p.description like %s)")
+        params += ['%' + keyword + '%'] * 2
+    if post_type:
+        where.append("p.post_type = %s")
+        params.append(post_type)
+    if categories:
+        #using sql's FIND_IN_SET as it checks one category in it
+        where.append('(' + ' or '.join(['find_in_set(%s, p.category)']
+                                       * len(categories)) + ')')
+        params += categories
+    if statuses:
+        where.append('p.status in (' + ', '.join(['%s'] * len(statuses)) + ')')
+        params+= statuses
+    order= 'ASC' if sort== 'oldest' else 'DESC'
+    curs= dbi.dict_cursor(conn)
+    curs.execute('''
+        select p.pid, p.uid, u.username, p.post_type, p.title,
+               p.description, p.category, f.filename as photo_filename,
+               p.status, p.posted_at
+        from posts p join users u using (uid)
+                     left join picfile f using (pid)
+        where ''' + ' and '.join(where) + '''
+        order by p.posted_at ''' + order, params)
+    return curs.fetchall()
 
 def get_post_details(conn, pid):
     '''returns a non-deleted post with its author's username'''
@@ -330,14 +327,14 @@ def is_saved_post(conn, uid, pid):
         return curs.fetchone() is not None
 
 def add_saved_post(conn, uid, pid):
-    '''saves a post if the user hasn't already saved it'''
-    if not is_saved_post(conn, uid, pid):
-        with dbi.cursor(conn) as curs:
-            curs.execute('''
-                insert into saved_posts (uid, pid)
-                values (%s, %s)
-            ''', [uid, pid])
-        conn.commit()
+    '''saves a post for the user. saved_posts has unique constraint so
+    insert ignore skips posts already saved without a separate check'''
+    with dbi.cursor(conn) as curs:
+        curs.execute('''
+            insert ignore into saved_posts (uid, pid)
+            values (%s, %s)
+        ''', [uid, pid])
+    conn.commit()
 
 def remove_saved_post(conn, uid, pid):
     '''removes a post from the user's saved posts'''

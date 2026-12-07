@@ -2,78 +2,85 @@
 
 {% block main_content %}
 <article class="post-detail">
-  <p><a href="{{ url_for('home') }}">&larr; Back to Home</a></p>
-
-  <h1>{{ post.title }}</h1>
-  <p class="meta">
-    {{ 'Donation' if post.post_type == 'Donate' else 'Request' }}
-    &middot; <span class="status">{{ post.status }}</span>
-    &middot; Posted by {{ post.username }}
-    on {{ post.posted_at.strftime('%b %d, %Y at %I:%M %p') }}
-  </p>
-
-  {% if post.photo_filename %}
-  <img src="{{ url_for('uploaded_photo', filename=post.photo_filename) }}"
-       alt="Photo of {{ post.title }}" style="max-width: 100%; max-height: 400px;">
-  {% endif %}
-
-  <p>{{ post.description }}</p>
-
-  <p><strong>Categories:</strong>
-    {{ post.category | category_labels | join(', ') }}</p>
+  <p class="back-link"><a href="{{ url_for('home') }}">&larr; Back to Home</a></p>
 
   {% set is_donate = post.post_type == 'Donate' %}
 
-  {% if not uid %}
-    <p><em>Log in to {{ 'request this item' if is_donate else 'offer this item' }}.</em></p>
+  {# photo on the left, info on the right (stacks on phones) #}
+  <div class="detail-card {{ 'with-photo' if post.photo_filename }}">
+    {% if post.photo_filename %}
+    <div class="detail-photo">
+      <img src="{{ url_for('uploaded_photo', filename=post.photo_filename) }}"
+           alt="Photo of {{ post.title }}">
+    </div>
+    {% endif %}
 
-  {% elif post.uid == uid %}
-    <p><em>This is your post.</em></p>
+    <div class="detail-info">
+      <div class="tags">
+        <span class="tag tag-{{ post.post_type | lower }}">
+          {{ 'Donation' if is_donate else 'Request' }}</span>
+        <span class="tag tag-{{ post.status | lower }}">{{ post.status }}</span>
+      </div>
 
-  {% if post.status == 'Open' or post.status == 'Available' %}
-      <p>
-          <a href="{{ url_for('edit_post', pid=post.pid) }}">
-              Edit Post
-          </a>
+      <h1>{{ post.title }}</h1>
+      <p class="detail-meta">
+        Posted by {{ post.username }}
+        on {{ post.posted_at.strftime('%b %d, %Y at %I:%M %p') }}
       </p>
-  {% endif %}
 
-  {% elif interest and interest.status in ('Pending', 'Accepted') %}
-    <p>
-      {% if interest.status == 'Accepted' %}
-        Your {{ 'request' if is_donate else 'offer' }} was accepted!
+      <p class="detail-desc">{{ post.description }}</p>
+
+      <div class="tags detail-cats">
+        <span class="sr-only">Categories:</span>
+        {% for label in post.category | category_labels %}
+        <span class="tag">{{ label }}</span>
+        {% endfor %}
+      </div>
+
+      {# request/offer, edit, and save buttons #}
+      <div class="detail-actions">
+      {% if not uid %}
+        <p><em>Log in to {{ 'request this item' if is_donate else 'offer this item' }}.</em></p>
+
+      {% elif post.uid == uid %}
+        <p><em>This is your post.</em></p>
+        {% if post.status in ('Available', 'Open') %}
+        <a class="btn" href="{{ url_for('edit_post', pid=post.pid) }}">Edit Post</a>
+        {% endif %}
+
+      {% elif interest and interest.status in ('Pending', 'Accepted') %}
+        <p>
+          {% if interest.status == 'Accepted' %}
+            Your {{ 'request' if is_donate else 'offer' }} was accepted!
+          {% else %}
+            Your {{ 'request' if is_donate else 'offer' }} is pending.
+          {% endif %}
+        </p>
+        <form method="POST" action="{{ url_for('cancel_request', pid=post.pid) }}">
+          <button type="submit" class="btn btn-danger">
+            {{ 'Cancel Request' if is_donate else 'Withdraw Offer' }}</button>
+        </form>
+
+      {% elif post.status not in ('Available', 'Open') %}
+        <p><em>This post is not accepting {{ 'requests' if is_donate else 'offers' }} right now.</em></p>
+
       {% else %}
-        Your {{ 'request' if is_donate else 'offer' }} is pending.
+        <form method="POST" action="{{ url_for('make_request', pid=post.pid) }}">
+          <button type="submit" class="btn btn-primary">
+            {{ 'Request Item' if is_donate else 'I Have This' }}</button>
+        </form>
       {% endif %}
-    </p>
-    <form method="POST" action="{{ url_for('cancel_request', pid=post.pid) }}">
-      <button type="submit" class="btn btn-primary">{{ 'Cancel Request' if is_donate else 'Withdraw Offer' }}</button>
-    </form>
-  
-  {% elif post.status not in ('Available', 'Open') %}
-    <p><em>This post is not accepting {{ 'requests' if is_donate else 'offers' }} right now.</em></p>
 
-  {% else %}
-    <form method="POST" action="{{ url_for('make_request', pid=post.pid) }}">
-      <button type="submit" class="btn btn-primary">{{ 'Request Item' if is_donate else 'I Have This' }}</button>
-    </form>
-  {% endif %}
-
-
-{# Save or unsave the current post #}
-{% if uid and post.uid != uid %}
-{% if is_saved %}
-    <form method="POST"
-          action="{{ url_for('unsave_post', pid=post.pid) }}">
-        <button type="submit" class="btn btn-primary">Unsave Post</button>
-    </form>
-{% else %}
-    <form method="POST"
-          action="{{ url_for('save_post', pid=post.pid) }}">
-        <button type="submit" class="btn btn-primary">Save Post</button>
-    </form>
-{% endif %}
-{% endif %}
+      {# save or unsave someone else's post #}
+      {% if uid and post.uid != uid %}
+        <form method="POST"
+              action="{{ url_for('unsave_post' if is_saved else 'save_post', pid=post.pid) }}">
+          <button type="submit" class="btn">{{ 'Unsave Post' if is_saved else 'Save Post' }}</button>
+        </form>
+      {% endif %}
+      </div>
+    </div>
+  </div>
 
 {# ---comments----#}
 <section class="comments" id="comments">
