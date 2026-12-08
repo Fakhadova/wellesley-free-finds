@@ -338,11 +338,15 @@ def change_notification_status(nid):
         flash('please log in first')
         return redirect(url_for('index'))
     with dbi.connect() as conn:
-        cur_status = query.get_notification_status_bynid(conn, nid)['is_read']
+        notification = query.get_notification_status_bynid(conn, nid, uid)
+        if notification is None:
+            flash("You are not authorized to modify this notification")
+            return redirect(url_for('notification', username=username))
+        cur_status = notification['is_read']
         if cur_status == 0:
-            query.change_read_status(conn, nid, 1)
+            query.change_read_status(conn, nid, 1, uid)
         if cur_status == 1:
-            query.change_read_status(conn, nid, 0)
+            query.change_read_status(conn, nid, 0, uid)
 
     return redirect(url_for('notification', username=username))
 
@@ -702,6 +706,7 @@ def delete_post(pid):
             flash("You are not authorized to delete this post.")
             return redirect(url_for('profile', username=session['username']))
         else:
+            interest_list = query.interest_list_bypid(conn, pid)
             for row in interest_list:
                 query.update_notification(conn, row['uid'], uid, pid,
                               iid=row['iid'], type='StatusChange')
@@ -710,7 +715,6 @@ def delete_post(pid):
 
             elif post['post_type'] == 'Donate':
                 query.delete_donate_post(conn, pid)
-            interest_list = query.interest_list_bypid(conn, pid)
 
     flash('Your post has been deleted.')
     return redirect(url_for('profile', username = session['username']))
