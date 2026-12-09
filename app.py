@@ -62,6 +62,9 @@ def register():
     username = request.form.get('username', '').strip()
     passwd1 = request.form.get('password1', '')
     passwd2 = request.form.get('password2', '')
+    if not username.endswith('@wellesley.edu'):
+        flash('You must register with your wellesley email')
+        return redirect(url_for('index'))
     if not username or len(username) > 20:
         flash('Username is required (max 20 characters).')
         return redirect(url_for('index'))
@@ -365,7 +368,7 @@ def profile(username):
         saved_posts = query.get_saved_posts(conn, uid)
         interests = query.get_interest_on_my_post(conn, uid)
         my_interests = query.get_my_interests(conn, uid)
-    
+
     return render_template('profile.html', page_title=f"{username}'s Profile",
                            active_posts=active_posts,
                            archived_posts=archived_posts,
