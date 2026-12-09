@@ -576,14 +576,17 @@ def get_active_posts(conn, uid):
         return curs.fetchall()
 
 def get_archived_posts(conn, uid):
-    '''REtrieves the user's archived posts.'''
+    '''Retrieves the user's archived posts.'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
-            select p.*, u.username, f.filename as photo_filename
+            select p.pid, p.uid, p.post_type, p.title, p.description,
+                   p.category, p.status, p.posted_at,
+                   u.username, f.filename as photo_filename
             from posts p
             join users u on p.uid = u.uid
             left join picfile f on p.pid = f.pid
-            where p.uid = %s and p.is_deleted = 0 and p.status in ('Completed', 'Fulfilled')
+            where p.uid = %s and p.is_deleted = 0
+              and p.status in ('Completed', 'Fulfilled')
             order by p.posted_at desc
         ''', [uid])
         return curs.fetchall()
@@ -592,11 +595,14 @@ def get_saved_posts(conn, uid):
     '''Retrieves the user's saved posts.'''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
-            select p.*, u.username, f.filename as photo_filename
+            select p.pid, p.uid, p.post_type, p.title, p.description,
+                   p.category, p.status, p.posted_at,
+                   u.username, f.filename as photo_filename
             from posts p
             join saved_posts s on p.pid = s.pid
             join users u on p.uid = u.uid
             left join picfile f on p.pid = f.pid
             where s.uid = %s and p.is_deleted = 0
-            order by p.posted_at desc''', [uid])
+            order by p.posted_at desc
+        ''', [uid])
         return curs.fetchall()
