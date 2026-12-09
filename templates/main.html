@@ -7,12 +7,14 @@
 
 <form id="joinform" action="{{url_for('register')}}" method="post">
     <h2>Join</h2>
-    <p><label><input type="text" name="username" required pattern="^\w+$"> Username</label></p>
+    <input type="email" name="username" required
+       pattern="[A-Za-z0-9._%+\-]+@wellesley\.edu"
+       title="Use your @wellesley.edu email">
     <p><label><input type="password" name="password1" required> Password </label></p>
     <p><label><input type="password" name="password2" required> Password again </label></p>
     <p><button type="submit">Submit</button></p>
 </form>
-    
+
 <form id="loginform" action="{{url_for('login')}}" method="post">
     <h2>Login</h2>
     <p><label>Username: <input type="text" name="username" required pattern="^\w+$"></label></p>
@@ -20,7 +22,7 @@
     <p><button type="submit">Submit</button></p>
 </form>
 {% endblock %}
-    
+
 
 {% block end_scripts %}
 <script>
@@ -35,7 +37,3 @@ $("#joinform").on('submit', function (event) {
 });
 </script>
 {% endblock %}
-
-
-
-

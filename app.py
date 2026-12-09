@@ -63,7 +63,7 @@ def register():
     passwd1 = request.form.get('password1', '')
     passwd2 = request.form.get('password2', '')
     if not username.endswith('@wellesley.edu'):
-        flash('You must register with your wellesley email')
+        flash('You must register with your Wellesley email')
         return redirect(url_for('index'))
     if not username or len(username) > 20:
         flash('Username is required (max 20 characters).')
@@ -78,7 +78,7 @@ def register():
         flash('Passwords do not match.')
         return redirect(url_for('index'))
     hashed = hash_password(passwd1)
-
+    username = username.split('@')[0]
     with dbi.connect() as conn:
         with dbi.cursor(conn) as curs:
             try:
