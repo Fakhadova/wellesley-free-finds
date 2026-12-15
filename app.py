@@ -278,8 +278,8 @@ def accept_interest(iid):
                 # one of the two steps failed. nothing is saved until
                 # conn.commit(), so rollback() throws away every change made
                 # on this connection since the last commit. this matters when
-                # step 1 succeeded but step 2 failed: without rollback the
-                # post would be Claimed with nobody actually accepted.
+                # 'claimed' step succeeded but accepting the interest failed:
+                # without rollback the post would be Claimed with nobody actually accepted.
                 conn.rollback()
                 flash('This request can no longer be accepted.')
                 return redirect(url_for('profile', username=username))
@@ -389,10 +389,15 @@ def category_labels(category_set):
     return [CATEGORIES.get(c,c) for c in category_set.split(',') if c]
 
 
-@app.errorhandler(413) #we need to check if this works
+@app.errorhandler(413)
 def photo_too_large(err):
+    """flask calls this automatically when an upload is bigger than
+    MAX_CONTENT_LENGTH we configed in the top of the app. Used by the create post and edit post
+    forms and sends the user back to the page they were uploading from."""
     flash('That photo is too large (max 5 MB).')
-    return redirect(url_for('post'))
+    if request.endpoint in ('post', 'edit_post'):
+        return redirect(url_for(request.endpoint, **request.view_args))
+    return redirect(url_for('home'))
 
 
 def photo_extension(file):
@@ -623,6 +628,10 @@ def edit_post(pid):
 @app.route('/uploads/<filename>')
 def uploaded_photo(filename):
     """sends a post's photo straight from the picfile table"""
+    # we decided anyone can browse the home page and view posts, so their photos
+    # are public too.
+    # archived (Completed/Fulfilled) post pages are owner only, but
+    # we don't treat item photos as private, so their photos stay public.
     with dbi.connect() as conn:
         row=query.get_photo(conn, filename)
     if row is None:
