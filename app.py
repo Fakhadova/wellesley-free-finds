@@ -106,8 +106,12 @@ def register():
 @app.route('/login/', methods=["POST"])
 def login():
     """Authenticates a user and stores their information in the session."""
-    username = request.form.get('username', '').strip()
+    email = request.form.get('username', '').strip()
     passwd = request.form.get('password', '')
+    if not email.endswith('@wellesley.edu'):
+        flash('Please log in with your Wellesley email')
+        return redirect(url_for('index'))
+    username = email.split('@')[0]  # stored username is the part before '@'
     with dbi.connect() as conn:
         with dbi.dict_cursor(conn) as curs:
             curs.execute('''SELECT uid,password_hash
