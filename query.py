@@ -1,8 +1,6 @@
 #This file contains functions interacting with the database
 import cs304dbi as dbi
 
-dbi.conf('fahama_db')
-
 def add_request(conn, sid, pid, status):
     '''adding interest to interest table (pid, uid, status)'''
     with dbi.dict_cursor(conn) as curs:
