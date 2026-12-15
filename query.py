@@ -385,32 +385,33 @@ def get_chats(conn, uid):
                    u.uid AS other_uid,
                    u.username AS other_username
             FROM interests i
-            JOIN posts p ON i.pid = p.pid
-            JOIN users u ON (i.uid = u.uid OR p.uid = u.uid)
+            JOIN posts p ON i.pid = p.pid 
+             #Get the participant other than the logged-in user
+            JOIN users u ON u.uid IN (i.uid, p.uid)
                 AND u.uid != %s
-            WHERE (i.uid = %s OR p.uid = %s)
+            #Only include convos involving the current user
+            WHERE %s IN (i.uid, p.uid) 
                 AND p.is_deleted = 0
                 AND (
+                    #Include accepted interests
                     i.status = 'Accepted'
+                    #Allow donors to initiate chats before acceptance
                     OR (
                         i.status = 'Pending'
                         AND p.post_type = 'Donate'
                         AND p.uid = %s
                     )
+                    #Keep existing chats if interest status changes
                     OR EXISTS (
                         SELECT 1 FROM messages m
                         WHERE m.pid = p.pid
-                        AND (
-                            (m.sender_uid = p.uid
-                             AND m.recipient_uid = i.uid)
-                            OR
-                            (m.sender_uid = i.uid
-                             AND m.recipient_uid = p.uid)
+                        AND m.sender_uid IN (i.uid, p.uid)
+                        AND m.recipient_uid IN (p.uid, i.uid)
+                        AND m.sender_uid != m.recipient_uid
                         )
                     )
-                )
-            ORDER BY p.posted_at DESC
-        ''', [uid, uid, uid, uid])
+                ORDER BY p.posted_at DESC
+        ''', [uid, uid, uid])
         return curs.fetchall()
 
 def change_status(conn, iid, new_status):

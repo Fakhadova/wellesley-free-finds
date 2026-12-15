@@ -141,7 +141,7 @@ def login():
                 flash('login incorrect. Try again or register')
                 return redirect( url_for('index'))
 
-@app.route('/home/', endpoint='home')
+@app.route('/home/')
 def home():
     '''search and filter functionality for the home page'''
     filters= {
@@ -160,18 +160,6 @@ def home():
                        posts=posts, filters=filters,
                        filtering=filtering, categories=CATEGORIES,
                        active_statuses=ACTIVE_STATUSES)
-
-@app.route('/user/<username>')
-def user(username=None):
-    # don't trust the URL; it's only there for decoration
-    # it could just as easily be omitted
-    if 'username' in session:
-        username = session['username']
-        uid = session['uid']
-        return redirect(url_for('home'))
-    else:
-        flash('you are not logged in. Please login or join')
-        return redirect( url_for('index') )
 
 @app.route('/logout/', methods=['POST'])
 def logout():
@@ -718,8 +706,9 @@ def delete_post(pid):
     with dbi.connect() as conn:
         post = query.get_post_details(conn, pid)
 
-        if post is None:
-            abort(404)
+        if post is None: 
+            flash("This post doesn't exist or has already been deleted.")
+            return redirect(url_for('profile', username=session['username']))
 
         if post['uid'] != uid or post['post_type'] not in ['Request', 'Donate']:
             flash("You are not authorized to delete this post.")
