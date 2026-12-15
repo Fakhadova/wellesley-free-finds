@@ -277,13 +277,23 @@ def accept_interest(iid):
             #moment one of them returns False and we undo everything
             claimed = (post['post_type'] != 'Donate'
                        or query.claim_post(conn, interest['pid']))
+            # mark the interest Accepted. accept_retquest returns False if it is no
+            # longer Pending (e.g. the requester just cancelled it)
             if not (claimed and query.accept_request(conn, iid)):
+                # one of the two steps failed. nothing is saved until
+                # conn.commit(), so rollback() throws away every change made
+                # on this connection since the last commit. this matters when
+                # step 1 succeeded but step 2 failed: without rollback the
+                # post would be Claimed with nobody actually accepted.
                 conn.rollback()
                 flash('This request can no longer be accepted.')
                 return redirect(url_for('profile', username=username))
+            # both steps worked: tell the requester they were accepted
             flash('Accepted the interest')
             query.update_notification(conn, recipient_uid=interest['uid'],
                                     actor_uid=uid, pid=post['pid'],iid=iid, type='Accepted')
+            # save the claim, the acceptance and the notification together,
+            # so the database never ends up with only some of them
             conn.commit()
         return redirect(url_for('profile', username=username))
 

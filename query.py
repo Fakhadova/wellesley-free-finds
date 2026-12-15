@@ -14,7 +14,10 @@ def add_request(conn, sid, pid, status):
 
 def accept_request(conn, iid):
     '''change the status of interest at iid to Accepted, but only if it is
-    still Pending. returns true if it was accepted.'''
+    still Pending. returns true if it was accepted.
+    The change will be committed once request is meeting the requirment
+    in app.py
+    '''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''
             update interests
@@ -321,7 +324,10 @@ def delete_donate_post(conn, pid):
     conn.commit()
 
 def is_saved_post(conn, uid, pid):
-    '''checks whether a user has saved a post'''
+    '''
+    checks whether a user has saved a post and
+    return True if it does, else False
+    '''
     with dbi.dict_cursor(conn) as curs:
         curs.execute('''select sid from saved_posts
         where uid = %s and pid=%s''', [uid, pid])
