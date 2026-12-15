@@ -7,11 +7,11 @@
 
 <form id="joinform" action="{{url_for('register')}}" method="post">
     <h2>Join</h2>
-    <input type="email" name="username" required
+    <p><label>Wellesley email: <input type="email" name="username" required
        pattern="[A-Za-z0-9._%+\-]+@wellesley\.edu"
-       title="Use your @wellesley.edu email">
-    <p><label><input type="password" name="password1" required> Password </label></p>
-    <p><label><input type="password" name="password2" required> Password again </label></p>
+       title="Use your @wellesley.edu email"></label></p>
+    <p><label>Password: <input type="password" name="password1" required></label></p>
+    <p><label>Password again: <input type="password" name="password2" required></label></p>
     <p><button type="submit">Submit</button></p>
 </form>
 
