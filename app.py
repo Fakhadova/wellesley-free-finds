@@ -141,7 +141,7 @@ def login():
                 flash('login incorrect. Try again or register')
                 return redirect( url_for('index'))
 
-@app.route('/home/', endpoint='home')
+@app.route('/home/')
 def home():
     '''search and filter functionality for the home page'''
     filters= {
@@ -401,10 +401,15 @@ def category_labels(category_set):
     return [CATEGORIES.get(c,c) for c in category_set.split(',') if c]
 
 
-@app.errorhandler(413) #we need to check if this works
+@app.errorhandler(413)
 def photo_too_large(err):
+    """flask calls this automatically when an upload is bigger than
+    MAX_CONTENT_LENGTH we configed in the top of the app. Used by the create post and edit post
+    forms and sends the user back to the page they were uploading from."""
     flash('That photo is too large (max 5 MB).')
-    return redirect(url_for('post'))
+    if request.endpoint in ('post', 'edit_post'):
+        return redirect(url_for(request.endpoint, **request.view_args))
+    return redirect(url_for('home'))
 
 
 def photo_extension(file):
