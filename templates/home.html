@@ -92,7 +92,7 @@
             <span class="tag tag-{{ p.post_type | lower }}">{{ p.post_type }}</span>
             <span class="tag tag-{{ p.status | lower }}">{{ p.status }}</span>
           </div>
-          <h3>{{ p.title }}</h3>
+          <h2>{{ p.title }}</h2>
           <p class="card-cats">{{ p.category | category_labels | join(' · ') }}</p>
           <p class="card-meta">{{ p.username }} &middot; {{ p.posted_at.strftime('%b %d') }}</p>
         </div>

@@ -194,6 +194,7 @@ nav button:hover, button:focus, nav a:hover, nav a:focus {
     gap: 0.25em;
     flex: 1;
 }
+.card-body h2,
 .card-body h3 {
     margin: 0;
     font-size: 0.9em;
