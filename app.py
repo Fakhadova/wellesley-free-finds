@@ -640,6 +640,10 @@ def edit_post(pid):
 @app.route('/uploads/<filename>')
 def uploaded_photo(filename):
     """sends a post's photo straight from the picfile table"""
+    # we decided anyone can browse the home page and view posts, so their photos
+    # are public too.
+    # archived (Completed/Fulfilled) post pages are owner only, but
+    # we don't treat item photos as private, so their photos stay public.
     with dbi.connect() as conn:
         row=query.get_photo(conn, filename)
     if row is None:
