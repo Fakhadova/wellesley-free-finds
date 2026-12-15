@@ -333,23 +333,20 @@ def decline_interest(iid):
         return redirect(url_for('profile', username=username))
 
 # -----notification------
-@app.route('/notification/<username>')
-def notification(username):
-    ''' Displays the user's notifications, including incoming and outgoing interests.'''
+@app.route('/notifications/')
+def notification():
+    '''Displays the logged-in user's notifications, including incoming and outgoing interests.'''
     uid = session.get('uid')
-    if not username:
-        flash('please log in first')
-        return redirect(url_for('index'))
-    if 'username' not in session or session['username'] != username:
-        flash('You are not authorized to view this profile.')
+    if not uid:
+        flash('Please log in first.')
         return redirect(url_for('index'))
     with dbi.connect() as conn:
         incoming_interest = query.get_interest_on_my_post(conn, uid)
         outgoing_interest = query.get_my_interests(conn, uid)
         notifications = query.get_notification(conn, uid)
-    return render_template('notification.html', username=username,
-                            incoming = incoming_interest, outgoing = outgoing_interest,
-                            notifications=notifications, page_title='Notification page')
+    return render_template('notification.html',
+                           incoming=incoming_interest, outgoing=outgoing_interest,
+                           notifications=notifications, page_title='Notifications')
 
 @app.route('/mark_read/<nid>', methods=['POST'])
 def change_notification_status(nid):
