@@ -67,6 +67,7 @@ def register():
     if not username.endswith('@wellesley.edu'):
         flash('You must register with your Wellesley email')
         return redirect(url_for('index'))
+    username = username.split('@')[0]  #Extract the part before '@'
     if not username or len(username) > 20:
         flash('Username is required (max 20 characters).')
         return redirect(url_for('index'))
@@ -79,8 +80,10 @@ def register():
     if passwd1 != passwd2:
         flash('Passwords do not match.')
         return redirect(url_for('index'))
+    if len(passwd1) < 8:
+        flash('Password must be at least 8 characters long.')
+        return redirect(url_for('index'))
     hashed = hash_password(passwd1)
-    username = username.split('@')[0]
     with dbi.connect() as conn:
         with dbi.cursor(conn) as curs:
             try:
