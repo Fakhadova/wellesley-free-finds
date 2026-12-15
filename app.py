@@ -290,8 +290,8 @@ def accept_interest(iid):
                 # one of the two steps failed. nothing is saved until
                 # conn.commit(), so rollback() throws away every change made
                 # on this connection since the last commit. this matters when
-                # step 1 succeeded but step 2 failed: without rollback the
-                # post would be Claimed with nobody actually accepted.
+                # 'claimed' step succeeded but accepting the interest failed:
+                # without rollback the post would be Claimed with nobody actually accepted.
                 conn.rollback()
                 flash('This request can no longer be accepted.')
                 return redirect(url_for('profile', username=username))
