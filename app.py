@@ -25,6 +25,8 @@ app.config['MAX_CONTENT_LENGTH']=5 * 1024 * 1024
 CATEGORIES = query.CATEGORIES
 ACTIVE_STATUSES = query.ACTIVE_STATUSES
 
+
+dbi.conf('fahama_db')
 # Our Thread safety analysis
 # Globals: CATEGORIES, ACTIVE_STATUSES, ALLOWED_PHOTO_EXTENSIONS and
 #   PHOTO_MIMETYPES are only read, never changed after startup and
