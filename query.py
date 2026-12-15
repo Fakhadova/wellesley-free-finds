@@ -505,13 +505,16 @@ def get_comments(conn, pid):
             top_level.append(row)
 
     #puts each reply under its comment
-    #rows are newest first so inserts at the front to get oldest first
+    #rows are newest first so we append and then reverse each
+    #replies list once at the end to get oldest first
     by_cid={}
     for comment in top_level:
         by_cid[comment['cid']]= comment
     for row in rows:
         if row['parent_cid'] in by_cid:
-            by_cid[row['parent_cid']]['replies'].insert(0, row)
+            by_cid[row['parent_cid']]['replies'].append(row)
+    for comment in top_level:
+        comment['replies'].reverse()
     return top_level
 
 def update_notification(conn, recipient_uid, actor_uid, pid, type, iid=None, cid=None,):
